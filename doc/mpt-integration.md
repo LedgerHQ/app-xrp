@@ -415,7 +415,7 @@ The descriptor uses the [Token Dynamic Descriptor](https://ledgerhq.atlassian.ne
 | --- | --- | --- |
 | `01` | STRUCTURE_TYPE | `90` |
 | `02` | VERSION | `01` |
-| `03` | COIN_TYPE | `00000090` (144, SLIP-44 XRP) |
+| `03` | COIN_TYPE | `00000090` (144, SLIP-44 XRP) or `80000090` (144 hardened). CAL sends `80000090`. |
 | `04` | APPLICATION_NAME | `"XRP"` |
 | `05` | TICKER | 1 to 12 printable ASCII characters (`0x21` to `0x7E`) |
 | `06` | MAGNITUDE | AssetScale, 0 to 19 |
@@ -424,7 +424,7 @@ The descriptor uses the [Token Dynamic Descriptor](https://ledgerhq.atlassian.ne
 
 The signature covers the SHA-256 hash of the data field from tag `01` to the end of the TUID (the APDU header is not included). The key usage of the certificate is COIN_META (`0x08`).
 
-The SDK parser checks the structure type, the version, the application name and the signature. The app also checks that the coin type is 144, the ticker has 1 to 12 characters from `0x21` to `0x7E`, the magnitude is 19 or less, and the TUID contains exactly one sub-TLV (tag `10`, length `18`). If one check fails, the app returns `6A80`.
+The SDK parser checks the structure type, the version, the application name and the signature. The app also checks that the coin type is `00000090` or `80000090`, the ticker has 1 to 12 characters from `0x21` to `0x7E`, the magnitude is 19 or less, and the TUID contains exactly one sub-TLV (tag `10`, length `18`). If one check fails, the app returns `6A80`.
 
 > [!NOTE]
 > The ticker limit (12) and the magnitude limit (19) are first values. We can change them later.
@@ -452,7 +452,7 @@ The wallet loads the certificate, sends the descriptor, then sends the Payment o
 -> E0 22 00 00 7F            // PROVIDE_MPT_DESCRIPTOR, 127 bytes of data (with a 71-byte signature)
    01 01 90                  // structure type: dynamic token
    02 01 01                  // version 1
-   03 04 00000090            // coin type 144 (XRP)
+   03 04 80000090            // coin type 144 hardened (XRP)
    04 03 585250              // application name "XRP"
    05 04 55534458            // ticker "USDX"
    06 01 02                  // magnitude (AssetScale) 2
@@ -484,8 +484,8 @@ The wallet loads the certificate, sends the descriptor, then sends the Payment o
 
 Values to check the descriptor signature:
 
-- Signed part (54 bytes): `0101900201010304000000900403585250050455534458060102071A1018000000050511E17DB83BB6F113939D67BC8EA539EDC926FC`
-- SHA-256 of the signed part: `FE3CAB3878FBFE490C6A78DB4FC2F2FEBDF66892C0A5BA526AA0433708F3A82B`
+- Signed part (54 bytes): `0101900201010304800000900403585250050455534458060102071A1018000000050511E17DB83BB6F113939D67BC8EA539EDC926FC`
+- SHA-256 of the signed part: `8FF46C9E50D0ECC2A21C29842C6DCACE87E65CFC18CEE722D03BA85DF631E19E`
 - The signature is deterministic (RFC 6979), so the Ragger test key always gives the same signature for these bytes.
 
 #### 5.4.2 Invalid descriptor
@@ -494,7 +494,7 @@ The wallet sends the descriptor of 5.4.1, but the ticker is changed to "USDY" af
 
 ```text
 -> E0 22 00 00 7F            // PROVIDE_MPT_DESCRIPTOR
-   01 01 90 02 01 01 03 04 00000090 04 03 585250
+   01 01 90 02 01 01 03 04 80000090 04 03 585250
    05 04 55534459            // ticker "USDY": changed after the signature
    06 01 02 07 1A 10 18 000000050511E17DB83BB6F113939D67BC8EA539EDC926FC
    08 47 <signature>         // signature of the "USDX" descriptor
