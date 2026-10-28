@@ -105,6 +105,14 @@ static const char* resolve_transaction_name(uint16_t value) {
             return "AMM Bid";
         case TRANSACTION_AMM_DELETE:
             return "AMM Delete";
+        case TRANSACTION_MPTOKEN_ISSUANCE_CREATE:
+            return "MPToken Issuance Create";
+        case TRANSACTION_MPTOKEN_ISSUANCE_DESTROY:
+            return "MPToken Issuance Destroy";
+        case TRANSACTION_MPTOKEN_ISSUANCE_SET:
+            return "MPToken Issuance Set";
+        case TRANSACTION_MPTOKEN_AUTHORIZE:
+            return "MPToken Authorize";
         default:
             return "Unknown";
     }
@@ -119,6 +127,11 @@ void uint16_formatter(field_t* field, field_value_t* dst) {
     } else {
         snprintf(dst->buf, sizeof(dst->buf), "%u", value);
     }
+}
+
+void uint64_formatter(field_t* field, field_value_t* dst) {
+    uint64_t value = field->data.u64;
+    snprintf(dst->buf, sizeof(dst->buf), "%llu", value);
 }
 
 void uint32_formatter(field_t* field, field_value_t* dst) {
@@ -139,6 +152,11 @@ void uint32_formatter(field_t* field, field_value_t* dst) {
 void hash_formatter128(field_t* field, field_value_t* dst) {
     read_hex(dst->buf, sizeof(dst->buf), field->data.hash128->buf,
              sizeof(field->data.hash128->buf));
+}
+
+void hash_formatter192(field_t* field, field_value_t* dst) {
+    read_hex(dst->buf, sizeof(dst->buf), field->data.hash192->buf,
+             sizeof(field->data.hash192->buf));
 }
 
 void hash_formatter256(field_t* field, field_value_t* dst) {
