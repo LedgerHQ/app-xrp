@@ -29,7 +29,10 @@ bool has_non_standard_currency(field_t *field);
 bool is_all_zeros(const uint8_t *data, uint8_t length);
 bool is_valid_currency(const uint8_t *currency_data);
 
-#define XRP_AMOUNT_LEN      8
+#define XRP_AMOUNT_LEN 8
+#define MPT_AMOUNT_LEN \
+    (1 + 8 + 24)  // 8 bits MPT indicator + 64 bits for quantity + 192 bits for issuance ID
+#define MPT_AMOUNT_HEADER   0x60  // MPT flag (0x20) + positive sign (0x40)
 #define ISSUED_CURRENCY_LEN 48
 
 #endif  // LEDGER_APP_XRP_AMOUNT_H

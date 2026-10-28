@@ -22,6 +22,7 @@
 
 #include "amount.h"
 #include "array.h"
+#include "dynamic_token_info.h"
 #include "field_sort.h"
 #include "fields.h"
 #include "flags.h"
@@ -280,7 +281,28 @@ err_t read_amount(parseContext_t* context, field_t* field) {
 
     CHECK(peak_next_byte(context, &first_byte));
     if ((first_byte >> 7u) == 0) {
-        CHECK(read_fixed_size_field(context, field, XRP_AMOUNT_LEN));
+        if ((first_byte & 0x20) == 0) {
+            // This is an XRP value
+            CHECK(read_fixed_size_field(context, field, XRP_AMOUNT_LEN));
+        } else {
+            // This is an MPT value. A valid transaction never holds a
+            // negative MPT amount, so only the positive header is accepted.
+            if (first_byte != MPT_AMOUNT_HEADER) {
+                err.err = INVALID_STATE;
+                return err;
+            }
+            CHECK(read_fixed_size_field(context, field, MPT_AMOUNT_LEN));
+
+            // Add issuer field from MPT amount
+            field_t* issuer;
+            CHECK(append_new_field(context, &issuer));
+            issuer->data_type = STI_ACCOUNT;
+            issuer->id = XRP_ACCOUNT_ISSUER;
+            // Offset is 13 bytes : 1 byte MPT indicator + 8 bytes for amount +
+            // 4 bytes for sequence (inside the issuance ID)
+            issuer->data.account = (xrp_account_t*)(field->data.ptr + 13);
+            issuer->length = XRP_ACCOUNT_SIZE;
+        }
     } else {
         CHECK(read_fixed_size_field(context, field, ISSUED_CURRENCY_LEN));
 
@@ -751,8 +773,17 @@ err_t parse_tx_internal(parseContext_t* context) {
     // cannot explain, even though it is still part of the signed data.
     // Force blind signing rather than show an unlabeled "Unknown" row
     // next to a normal, otherwise-trustworthy-looking review.
+    //
+    // An MPT amount also forces blind signing if no stored descriptor
+    // matches its issuance ID, since the app cannot show its ticker and scale.
     for (uint8_t i = 0; i < context->result.num_fields; ++i) {
-        if (!is_field_recognized(&context->result.fields[i])) {
+        field_t* field = &context->result.fields[i];
+        if (!is_field_recognized(field)) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
+            get_dynamic_token_symbol(field->data.ptr + 1 + 8) == NULL) {
             err.err = BLIND_SIGN_REQUIRED;
             return err;
         }

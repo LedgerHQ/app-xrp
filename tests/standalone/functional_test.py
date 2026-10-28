@@ -5,6 +5,7 @@ export LEDGER_PROXY_ADDRESS=127.0.0.1 LEDGER_PROXY_PORT=9999
 pytest-3 -v -s
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -46,9 +47,9 @@ def test_sign_invalid_tx(backend: BackendInterface, navigator: Navigator):
         backend.raise_policy = RaisePolicy.RAISE_ALL_BUT_0x9000
         with xrp.sign(payload):
             pass
-        pytest.fail("Expected SW_INTERNAL_1 or SW_INTERNAL_2 but exchange succeeded")
+        pytest.fail("Expected SW_INTERNAL_1, SW_INVALID_STATE or SW_INTERNAL_2 but exchange succeeded")
     except ExceptionRAPDU as rapdu:
-        assert rapdu.status in [Errors.SW_INTERNAL_1, Errors.SW_INTERNAL_2]
+        assert rapdu.status in [Errors.SW_INTERNAL_1, Errors.SW_INVALID_STATE, Errors.SW_INTERNAL_2]
 
 
 def test_path_too_long(backend: BackendInterface, navigator: Navigator):
@@ -296,6 +297,8 @@ def test_sign_valid_tx(
     if raw_tx_path.endswith("28-all-zero-currency-issued-amount.raw"):
         pytest.skip(f"skip all-zero-currency tx from '{Path(raw_tx_path).stem}'")
 
+    print(f"Raw transaction path: {raw_tx_path}")
+
     xrp = XRPClient(backend, navigator)
 
     with open(raw_tx_path, "rb") as fp:
@@ -303,6 +306,18 @@ def test_sign_valid_tx(
 
     index = raw_tx_path.index("/testcases/") + len("/testcases/")
     snapdir = str(Path(raw_tx_path[index:]).with_suffix(""))
+
+    descriptor_path = Path(raw_tx_path).with_suffix(".descriptors.json")
+    if descriptor_path.exists():
+        with open(descriptor_path) as fp:
+            descriptor = json.load(fp)
+            print(f"Sending MPT descriptor: {descriptor}")
+            xrp.provide_mpt_descriptor(
+                ticker=descriptor[0]["ticker"],
+                scale=descriptor[0]["scale"],
+                issuance_id=bytes.fromhex(descriptor[0]["issuance_id"]),
+                chain_id=descriptor[0].get("chain_id", 0x80000090),
+            )
 
     backend.wait_for_home_screen()
     if not device.touchable:
