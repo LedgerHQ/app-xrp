@@ -19,6 +19,7 @@
 #include "entry.h"
 
 #include <os.h>
+#include <status_words.h>
 
 #include "constants.h"
 #include "get_app_configuration.h"
@@ -31,7 +32,7 @@ static unsigned char last_ins = 0;
 
 int handle_apdu(void) {
     if (G_io_apdu_buffer[OFFSET_CLA] != CLA) {
-        return io_send_sw(0x6E00);
+        return io_send_sw(SWO_INVALID_CLA);
     }
 
     if (G_io_apdu_buffer[OFFSET_INS] != last_ins) {
@@ -52,6 +53,6 @@ int handle_apdu(void) {
         case INS_GET_APP_CONFIGURATION:
             return handle_get_app_configuration();
         default:
-            return io_send_sw(0x6D00);
+            return io_send_sw(SWO_INVALID_INS);
     }
 }

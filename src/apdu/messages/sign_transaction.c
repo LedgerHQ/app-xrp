@@ -20,6 +20,7 @@
 
 #include <os.h>
 #include <os_io_usb.h>
+#include <status_words.h>
 #include <string.h>
 
 #include "constants.h"
@@ -129,7 +130,7 @@ end:
 
     LEDGER_ASSERT(error == CX_OK, "signing failed");
 
-    io_send_response_pointer(G_io_apdu_buffer, tx, 0x9000);
+    io_send_response_pointer(G_io_apdu_buffer, tx, SWO_SUCCESS);
 
     if (G_called_from_swap) {
         return;
@@ -148,7 +149,7 @@ void reject_transaction() {
         return;
     }
 
-    io_send_sw(0x6985);
+    io_send_sw(SWO_CONDITIONS_NOT_SATISFIED);
 
     if (G_called_from_swap) {
         return;
@@ -168,11 +169,11 @@ bool has_more(uint8_t p1) { return (p1 & P1_MASK_MORE) != 0; }
 int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
                         uint8_t data_length) {
     if (!is_first(p1)) {
-        return io_send_sw(0x6A80);
+        return io_send_sw(SWO_INCORRECT_DATA);
     }
 
     if (data_length < 1) {
-        return io_send_sw(0x6A80);
+        return io_send_sw(SWO_INCORRECT_DATA);
     }
 
     // Reset old transaction data that might still remain
@@ -187,7 +188,7 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     if (!parse_bip32_path(work_buffer, path_length, data_length, path_parsed,
                           MAX_BIP32_PATH)) {
         PRINTF("Invalid path\n");
-        return io_send_sw(0x6a81);
+        return io_send_sw(SWO_FUNCTION_NOT_SUPPORTED);
     }
 
     tmp_ctx.transaction_context.path_length = path_length;
@@ -195,10 +196,10 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     data_length -= sizeof(uint32_t) * tmp_ctx.transaction_context.path_length;
 
     if (((p2 & P2_SECP256K1) == 0) && ((p2 & P2_ED25519) == 0)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
     if (((p2 & P2_SECP256K1) != 0) && ((p2 & P2_ED25519) != 0)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
     tmp_ctx.transaction_context.curve =
         (((p2 & P2_ED25519) != 0) ? CX_CURVE_Ed25519 : CX_CURVE_256K1);
@@ -209,7 +210,7 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
 int handle_subsequent_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
                              uint8_t data_length) {
     if (is_first(p1)) {
-        return io_send_sw(0x6A80);
+        return io_send_sw(SWO_INCORRECT_DATA);
     }
 
     return handle_packet_content(p1, p2, work_buffer, data_length);
@@ -221,7 +222,7 @@ int handle_packet_content(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
 
     uint16_t total_length = prefix_length + parse_context.length + data_length;
     if (total_length > MAX_RAW_TX) {
-        return send_error(0x6700);
+        return send_error(SWO_WRONG_LENGTH);
     }
 
     // Append received data to stored transaction data
@@ -232,7 +233,7 @@ int handle_packet_content(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     if (has_more(p1)) {
         // Reply to sender with status OK
         sign_state = WAITING_FOR_MORE;
-        return io_send_sw(0x9000);
+        return io_send_sw(SWO_SUCCESS);
     } else {
         // No more data to receive, finish up and present transaction to user
         sign_state = PENDING_REVIEW;
@@ -245,14 +246,15 @@ int handle_packet_content(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
         // to be reset.
         int exception = parse_tx(&parse_context);
         if (exception && exception != BLIND_SIGN_REQUIRED) {
-            return send_error(0x6800 | (exception & 0x7FF));
+            return send_error(SWO_NOT_SUPPORTED_ERROR_NO_INFO |
+                              (exception & 0x7FF));
         }
 
         // Set transaction prefix (space has been reserved earlier)
         if (parse_context.has_empty_pub_key) {
             if (tmp_ctx.transaction_context.raw_tx_length + suffix_length >
                 MAX_RAW_TX) {
-                return send_error(0x6700);
+                return send_error(SWO_WRONG_LENGTH);
             }
 
             memmove(tmp_ctx.transaction_context.raw_tx, sign_prefix_multi,
@@ -280,6 +282,6 @@ int handle_sign(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
             return handle_subsequent_packet(p1, p2, work_buffer, data_length);
             break;
         default:
-            return io_send_sw(0x6A80);
+            return io_send_sw(SWO_INCORRECT_DATA);
     }
 }
