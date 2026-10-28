@@ -22,6 +22,7 @@
 #include <status_words.h>
 
 #include "constants.h"
+#include "dynamic_token_info.h"
 #include "get_app_configuration.h"
 #include "get_public_key.h"
 #include "global.h"
@@ -37,6 +38,11 @@ int handle_apdu(void) {
 
     if (G_io_apdu_buffer[OFFSET_INS] != last_ins) {
         reset_transaction_context();
+        // The MPT descriptors are kept only for the SIGN that follows them
+        if (last_ins != INS_PROVIDE_MPT_DESCRIPTOR ||
+            G_io_apdu_buffer[OFFSET_INS] != INS_SIGN) {
+            reset_dynamic_token_info();
+        }
     }
 
     last_ins = G_io_apdu_buffer[OFFSET_INS];
@@ -52,6 +58,10 @@ int handle_apdu(void) {
                 G_io_apdu_buffer + OFFSET_CDATA, G_io_apdu_buffer[OFFSET_LC]);
         case INS_GET_APP_CONFIGURATION:
             return handle_get_app_configuration();
+        case INS_PROVIDE_MPT_DESCRIPTOR:
+            return handle_provide_mpt_descriptor(
+                G_io_apdu_buffer[OFFSET_P1], G_io_apdu_buffer[OFFSET_P2],
+                G_io_apdu_buffer + OFFSET_CDATA, G_io_apdu_buffer[OFFSET_LC]);
         default:
             return io_send_sw(SWO_INVALID_INS);
     }

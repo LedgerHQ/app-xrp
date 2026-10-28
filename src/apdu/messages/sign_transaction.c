@@ -25,6 +25,7 @@
 
 #include "constants.h"
 #include "crypto_helpers.h"
+#include "dynamic_token_info.h"
 #include "global.h"
 #include "globals.h"
 #include "idle_menu.h"
@@ -44,6 +45,7 @@ parseContext_t parse_context;
 
 static int send_error(uint16_t sw) {
     reset_transaction_context();
+    reset_dynamic_token_info();
     return io_send_sw(sw);
 }
 
@@ -127,6 +129,7 @@ end:
 
     // Always reset transaction context after a transaction has been signed
     reset_transaction_context();
+    reset_dynamic_token_info();
 
     LEDGER_ASSERT(error == CX_OK, "signing failed");
 
@@ -157,6 +160,7 @@ void reject_transaction() {
 
     // Reset transaction context and display back the original UX
     reset_transaction_context();
+    reset_dynamic_token_info();
 #ifndef HAVE_NBGL
     display_idle_menu();
 #endif

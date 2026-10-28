@@ -92,6 +92,11 @@ ENABLE_NBGL_FOR_NANO_DEVICES = 1
 ########################################
 ENABLE_SWAP = 1
 
+########################################
+#          TLV & PKI features          #
+########################################
+ENABLE_TLV_LIBRARY = 1
+ENABLE_PKI_LIBRARY = 1
 
 ########################################
 #         NBGL custom features         #
