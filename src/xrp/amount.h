@@ -24,6 +24,7 @@
 
 void amount_formatter(field_t *field, field_value_t *dst);
 void currency_formatter(field_t *field, field_value_t *dst);
+void mpt_token_formatter(field_t *field, field_value_t *dst);
 
 bool has_non_standard_currency(field_t *field);
 bool is_all_zeros(const uint8_t *data, uint8_t length);

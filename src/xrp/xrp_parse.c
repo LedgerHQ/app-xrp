@@ -563,6 +563,19 @@ err_t read_field_value(parseContext_t* context, field_t* field) {
             break;
         case STI_HASH192:
             CHECK(read_fixed_size_field(context, field, sizeof(hash192_t)));
+
+            // Show the ticker of the MPT issuance if a descriptor matches it
+            if (field->id == XRP_HASH192_MPTOKEN_ISSUANCE_ID) {
+                const char* symbol = get_dynamic_token_symbol(field->data.ptr);
+                if (symbol != NULL) {
+                    field_t* token;
+                    CHECK(append_new_field(context, &token));
+                    token->data_type = STI_MPT_TOKEN;
+                    token->id = XRP_MPT_TOKEN_TOKEN;
+                    token->data.ptr = (uint8_t*)symbol;
+                    token->length = strlen(symbol);
+                }
+            }
             break;
         case STI_HASH256:
             err = read_fixed_size_field(context, field, sizeof(hash256_t));

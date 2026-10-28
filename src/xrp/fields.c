@@ -319,6 +319,13 @@ const char* resolve_field_name(field_t* field) {
         }
     }
 
+    if (field->data_type == STI_MPT_TOKEN) {
+        switch (field->id) {
+            case 1:
+                return "Token";
+        }
+    }
+
     if (field->data_type == STI_ISSUE) {
         switch (field->id) {
             case 3:

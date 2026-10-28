@@ -71,6 +71,9 @@ void format_field(field_t* field, field_value_t* dst) {
         case STI_ISSUE:
             currency_formatter(field, dst);
             break;
+        case STI_MPT_TOKEN:
+            mpt_token_formatter(field, dst);
+            break;
         default:
             strncpy(dst->buf, "[Not implemented]", sizeof(dst->buf));
             break;

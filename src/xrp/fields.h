@@ -43,6 +43,7 @@ typedef enum {
 
     // Custom field types
     STI_CURRENCY = 0xF0,
+    STI_MPT_TOKEN = 0xF1,
 } field_type_t;
 
 // Small collection of used field IDs
@@ -177,6 +178,8 @@ typedef enum {
 #define XRP_ISSUE_ASSET2 0x04
 // CURRENCY
 #define XRP_CURRENCY_CURRENCY 0x01
+// MPT_TOKEN
+#define XRP_MPT_TOKEN_TOKEN 0x01
 
 // Array of type one is reserved for end-of-array marker so this
 // constant cannot possibly collide with anything in the future

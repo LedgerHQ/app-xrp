@@ -424,6 +424,10 @@ void amount_formatter(field_t* field, field_value_t* dst) {
     }
 }
 
+void mpt_token_formatter(field_t* field, field_value_t* dst) {
+    strncpy(dst->buf, (const char*)field->data.ptr, sizeof(dst->buf) - 1);
+}
+
 void currency_formatter(field_t* field, field_value_t* dst) {
     xrp_currency_t* currency = (xrp_currency_t*)field->data.ptr;
     format_non_standard_currency(currency, dst);
