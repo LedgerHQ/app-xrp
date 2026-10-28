@@ -70,17 +70,17 @@ Transaction types:
 
 MPT field codes, from [xrpl.js `definitions.json`](https://github.com/XRPLF/xrpl.js/blob/main/packages/ripple-binary-codec/src/enums/definitions.json):
 
-| Field | Type (code) | Field code | Field ID bytes |
-| --- | --- | --- | --- |
-| `Amount` | Amount (6) | 1 | `61` |
-| `SendMax` | Amount (6) | 9 | `69` |
-| `DeliverMin` | Amount (6) | 10 | `6A` |
-| `TransferFee` | UInt16 (1) | 4 | `14` |
-| `MaximumAmount` | UInt64 (3) | 24 | `30 18` |
-| `MPTokenMetadata` | Blob (7) | 30 | `70 1E` |
-| `Holder` | AccountID (8) | 11 | `8B` |
-| `AssetScale` | UInt8 (16) | 5 | `05 10` |
-| `MPTokenIssuanceID` | Hash192 (21) | 1 | `01 15` |
+| Field | Type (code) | Field code |
+| --- | --- | --- |
+| `Amount` | Amount (6) | 1 |
+| `SendMax` | Amount (6) | 9 |
+| `DeliverMin` | Amount (6) | 10 |
+| `TransferFee` | UInt16 (1) | 4 |
+| `MaximumAmount` | UInt64 (3) | 24 |
+| `MPTokenMetadata` | Blob (7) | 30 |
+| `Holder` | AccountID (8) | 11 |
+| `AssetScale` | UInt8 (16) | 5 |
+| `MPTokenIssuanceID` | Hash192 (21) | 1 |
 
 Rules for all MPT transactions:
 
@@ -97,6 +97,8 @@ The "Example display" of each transaction is made from the display order rule, f
 
 ### 4.2 Common fields
 
+The field tables give the type code and the field code of each field. In `src/xrp/fields.c`, they are `field->data_type` and `field->id`. In the binary transaction, the two codes form the field header: see [Field IDs](https://xrpl.org/docs/references/protocol/binary-format#field-ids).
+
 The [common fields](https://xrpl.org/docs/references/protocol/transactions/common-fields) work as today. The app never displays `Sequence`, `LastLedgerSequence` and `SigningPubKey`. It hides `Flags` when the value is exactly `0` or exactly `0x80000000` (`is_field_hidden()` in `src/xrp/fields.c`). A field that the app does not know gives blind signing.
 
 ### 4.3 Payment
@@ -105,21 +107,33 @@ Reference: [xrpl.org Payment](https://xrpl.org/docs/references/protocol/transact
 
 An MPT Payment has the common fields (4.2) plus these fields. The other Payment fields (for example `DestinationTag`, `InvoiceID`) work as today.
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `Flags` | `22` | No | Flags: `Partial Payment` | With an MPT amount, rippled accepts only `0x00020000` (tfPartialPayment) and the universal flags (`0x80000000`). |
-| `DomainID` | `50 22` | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
-| `Amount` | `61` | Yes | Amount: `USDX 12.34`<br>Issuer: `rTooLkitCksh5mQa67eaa2JaWHDBnHkpy` | MPT amount (33 bytes). The issuer is the last 20 bytes of the issuance ID. |
-| `SendMax` | `69` | No | Send Max: `USDX 13` | Same issuance ID as `Amount` (rippled rule), else blind signing. |
-| `DeliverMin` | `6A` | No | Deliver Min: `USDX 12` | Only with the partial-payment flag. Same issuance ID as `Amount`, else blind signing. |
-| `Destination` | `83` | Yes | Destination: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
-| `Paths` | `01 12` | No | Whole transaction: blind signing | Refused by rippled with an MPT amount (MPTokensV1). |
-| `CredentialIDs` | `05 13` | No | Whole transaction: blind signing | Out of scope (Credentials). |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `Flags` | UInt32 (2) | 2 | No | Flags: `Partial Payment` | With an MPT amount and MPTokensV1, rippled accepts only `0x00020000` (tfPartialPayment) and the universal flags (`0x80000000`, `0x40000000`). The app accepts all the Payment flags, as today. |
+| `DomainID` | Hash256 (5) | 34 | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
+| `Amount` | Amount (6) | 1 | Yes | Amount: `USDX 12.34`<br>Issuer: `rTooLkitCksh5mQa67eaa2JaWHDBnHkpy` | MPT amount (33 bytes). The issuer is the last 20 bytes of the issuance ID. |
+| `SendMax` | Amount (6) | 9 | No | Send Max: `USDX 13` | Must match a stored descriptor, else blind signing. With MPTokensV1, rippled requires the same issuance ID as `Amount`. |
+| `DeliverMin` | Amount (6) | 10 | No | Deliver Min: `USDX 12` | Only with the partial-payment flag. Same issuance ID as `Amount`, else blind signing. |
+| `Destination` | AccountID (8) | 3 | Yes | Destination: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
+| `Paths` | PathSet (18) | 1 | No | Not displayed | Hidden, as for IOU payments. With MPTokensV1, rippled refuses `Paths` with an MPT amount. |
+| `CredentialIDs` | Vector256 (19) | 5 | No | Whole transaction: blind signing | Out of scope (Credentials). |
 
 > [!IMPORTANT]
 > **Descriptor: required.** The MPT amount has only a raw integer and an issuance ID. The app needs the ticker and the AssetScale from the descriptor to display `USDX 12.34`. Without a valid descriptor, the app uses blind signing.
 
-A Payment can contain an MPT amount in `Amount`, `SendMax` and `DeliverMin`. Each of these MPT amounts must have the same issuance ID as the stored descriptor. If one has a different issuance ID, the app uses blind signing. With MPTokensV1, rippled requires the same MPT in `Amount` and `SendMax` (see the MPTokensV2 check in `preflight` of [`Payment.cpp`](https://github.com/XRPLF/rippled/blob/develop/src/libxrpl/tx/transactors/payment/Payment.cpp)), so one descriptor is sufficient.
+A Payment can contain an MPT amount in `Amount`, `SendMax` and `DeliverMin`. Each of these MPT amounts must have the same issuance ID as one of the stored descriptors. If one has no matching descriptor, the app uses blind signing. With MPTokensV1, rippled requires the same MPT in `Amount` and `SendMax` (see the MPTokensV2 checks in `preflight` of [`Payment.cpp`](https://github.com/XRPLF/rippled/blob/develop/src/libxrpl/tx/transactors/payment/Payment.cpp)), so one descriptor is sufficient.
+
+> [!NOTE]
+> **MPTokensV2.** When this amendment is enabled, rippled removes the MPTokensV1 limits on MPT payments:
+>
+> - `SendMax` can hold a different asset from `Amount`: XRP, an IOU or another MPT. An IOU or XRP Payment can also have an MPT `SendMax`.
+> - `Paths`, `tfNoRippleDirect` and `tfLimitQuality` are accepted with an MPT amount.
+>
+> Impact on the app:
+>
+> - Flags and `Paths`: no change. The app already accepts all the Payment flags and hides `Paths`.
+> - A Payment between two different MPTs needs two descriptors. The app has two slots, and it checks each MPT amount against all the stored descriptors, so no change is needed.
+> - Tests: add the cross-asset cases (MPT to MPT, IOU to MPT, XRP to MPT) when MPTokensV2 is available on a test network.
 
 Example:
 
@@ -161,10 +175,10 @@ Reference: [xrpl.org Clawback](https://xrpl.org/docs/references/protocol/transac
 
 An MPT Clawback has the common fields (4.2) plus these fields:
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `Amount` | `61` | Yes | Amount: `USDX 5`<br>Issuer: `rTooLkitCksh5mQa67eaa2JaWHDBnHkpy` | MPT amount (33 bytes). The issuer is the last 20 bytes of the issuance ID. |
-| `Holder` | `8B` | Yes | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | Required for an MPT Clawback (an IOU Clawback has no `Holder`). |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `Amount` | Amount (6) | 1 | Yes | Amount: `USDX 5`<br>Issuer: `rTooLkitCksh5mQa67eaa2JaWHDBnHkpy` | MPT amount (33 bytes). The issuer is the last 20 bytes of the issuance ID. |
+| `Holder` | AccountID (8) | 11 | Yes | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | Required for an MPT Clawback (an IOU Clawback has no `Holder`). |
 
 > [!IMPORTANT]
 > **Descriptor: required**, for the same reason as Payment. Without a valid descriptor, the app uses blind signing.
@@ -205,11 +219,11 @@ Reference: [xrpl.org MPTokenAuthorize](https://xrpl.org/docs/references/protocol
 
 An MPTokenAuthorize has the common fields (4.2) plus these fields:
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `Flags` | `22` | No | Flags: `Unauthorize` | If `0x01` (tfMPTUnauthorize) is set. From a holder: the holder gives up the token. From the issuer: the issuer removes the authorization of `Holder`. |
-| `Holder` | `8B` | No | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
-| `MPTokenIssuanceID` | `01 15` | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `Flags` | UInt32 (2) | 2 | No | Flags: `Unauthorize` | If `0x01` (tfMPTUnauthorize) is set. From a holder: the holder gives up the token. From the issuer: the issuer removes the authorization of `Holder`. |
+| `Holder` | AccountID (8) | 11 | No | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
+| `MPTokenIssuanceID` | Hash192 (21) | 1 | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
 
 **Descriptor: optional.** The transaction has no amount, so the app can display all the fields without a descriptor. With a matching descriptor, the app also displays the ticker.
 
@@ -246,12 +260,12 @@ Reference: [xrpl.org MPTokenIssuanceSet](https://xrpl.org/docs/references/protoc
 
 An MPTokenIssuanceSet has the common fields (4.2) plus these fields:
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `Flags` | `22` | No | Flags: `Lock` | `Lock` if `0x01` (tfMPTLock), `Unlock` if `0x02` (tfMPTUnlock). Both set: blind signing (rippled refuses it). |
-| `DomainID` | `50 22` | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
-| `Holder` | `8B` | No | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
-| `MPTokenIssuanceID` | `01 15` | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `Flags` | UInt32 (2) | 2 | No | Flags: `Lock` | `Lock` if `0x01` (tfMPTLock), `Unlock` if `0x02` (tfMPTUnlock). Both set: blind signing (rippled refuses it). |
+| `DomainID` | Hash256 (5) | 34 | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
+| `Holder` | AccountID (8) | 11 | No | Holder: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
+| `MPTokenIssuanceID` | Hash192 (21) | 1 | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
 | DynamicMPT fields (XLS-94), for example `MPTokenMetadata` or `TransferFee` in a Set | — | No | Whole transaction: blind signing | Out of scope (DynamicMPT). |
 
 **Descriptor: optional**, for the same reason as MPTokenAuthorize.
@@ -290,9 +304,9 @@ Reference: [xrpl.org MPTokenIssuanceDestroy](https://xrpl.org/docs/references/pr
 
 An MPTokenIssuanceDestroy has the common fields (4.2) plus this field:
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `MPTokenIssuanceID` | `01 15` | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `MPTokenIssuanceID` | Hash192 (21) | 1 | Yes | Token: `USDX`<br>Issuance ID: `000000050511E17DB83BB6F113939D67BC8EA539EDC926FC` | Token: only with a matching descriptor. |
 
 **Descriptor: optional**, for the same reason as MPTokenAuthorize.
 
@@ -327,14 +341,14 @@ Reference: [xrpl.org MPTokenIssuanceCreate](https://xrpl.org/docs/references/pro
 
 An MPTokenIssuanceCreate has the common fields (4.2) plus these fields:
 
-| Field | Field ID | Required | Displayed as | Comment |
-| --- | --- | --- | --- | --- |
-| `TransferFee` | `14` | No | Transfer Fee: `0.5 %` | Unit: 0.001 %, so `500` gives `0.5 %`. |
-| `Flags` | `22` | No | Flags: `Can Transfer, Can Clawback` | CanLock `0x02`, RequireAuth `0x04`, CanEscrow `0x08`, CanTrade `0x10`, CanTransfer `0x20`, CanClawback `0x40`. |
-| `MaximumAmount` | `30 18` | No | Maximum Amount: `1000000` | Raw value `100000000` divided by 10^AssetScale. If absent: not displayed (the limit is then `0x7FFFFFFFFFFFFFFF`). |
-| `DomainID` | `50 22` | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
-| `MPTokenMetadata` | `70 1E` | No | To be decided | JSON in hex, max 1024 bytes. |
-| `AssetScale` | `05 10` | No | Asset Scale: `2` | If absent: not displayed (the value is then 0). |
+| Field | Type (code) | Field code | Required | Displayed as | Comment |
+| --- | --- | --- | --- | --- | --- |
+| `TransferFee` | UInt16 (1) | 4 | No | Transfer Fee: `0.5 %` | Unit: 0.001 %, so `500` gives `0.5 %`. |
+| `Flags` | UInt32 (2) | 2 | No | Flags: `Can Transfer, Can Clawback` | CanLock `0x02`, RequireAuth `0x04`, CanEscrow `0x08`, CanTrade `0x10`, CanTransfer `0x20`, CanClawback `0x40`. |
+| `MaximumAmount` | UInt64 (3) | 24 | No | Maximum Amount: `1000000` | Raw value `100000000` divided by 10^AssetScale. If absent: not displayed (the limit is then `0x7FFFFFFFFFFFFFFF`). |
+| `DomainID` | Hash256 (5) | 34 | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
+| `MPTokenMetadata` | Blob (7) | 30 | No | To be decided | JSON in hex, max 1024 bytes. |
+| `AssetScale` | UInt8 (16) | 5 | No | Asset Scale: `2` | If absent: not displayed (the value is then 0). |
 | DynamicMPT fields (XLS-94), for example `MutableFlags` | — | No | Whole transaction: blind signing | Out of scope (DynamicMPT). |
 
 **Descriptor: not used.** The token does not exist yet, and all the data is in the transaction.
@@ -392,7 +406,8 @@ Status words:
 | SW | Meaning |
 | --- | --- |
 | `9000` | The app has stored the descriptor. |
-| `6A80` | The descriptor is not valid. The app stores nothing, and it also deletes the descriptor that it stored before. |
+| `6A80` | The descriptor is not valid. The app stores nothing, and it also deletes the descriptors that it stored before. |
+| `6A84` | The two descriptor slots are full. The app does not store the new descriptor, and it keeps the stored descriptors. |
 | `6B00` | P1 or P2 is not `00`. |
 
 > [!IMPORTANT]
@@ -400,10 +415,10 @@ Status words:
 
 Behavior:
 
-- The app has one descriptor slot. A new valid descriptor replaces the old one.
-- The app clears the slot when the next SIGN ends: after a signature, a rejection or an error.
-- Any other `E0` command sent after `E0 22` and before SIGN also clears the slot. The `B0` commands (for example LOAD_CERTIFICATE) are handled by the SDK and do not change it.
-- The slot is in RAM. The app loses it when it closes.
+- The app has two descriptor slots, so a transaction with two different MPTs (for example an `OfferCreate` between two MPTs) can show both tokens. Each valid descriptor goes in a free slot. When both slots are used, the app returns `6A84`.
+- The app clears the slots when the next SIGN ends: after a signature, a rejection or an error.
+- Any other `E0` command sent after `E0 22` and before SIGN also clears the slots. The `B0` commands (for example LOAD_CERTIFICATE) are handled by the SDK and do not change it.
+- The slots are in RAM. The app loses it when it closes.
 
 The INS value and the flow follow `PROVIDE_TOKEN_INFO` of [app-boilerplate](https://github.com/LedgerHQ/app-boilerplate/blob/master/src/handler/provide_token_info.c) and the Solana descriptor command in the DMK ([`ProvideTLVTransactionInstructionDescriptorCommand.ts`](https://github.com/LedgerHQ/device-sdk-ts/blob/HEAD/packages/signer/signer-solana/src/internal/app-binder/command/ProvideTLVTransactionInstructionDescriptorCommand.ts)).
 
@@ -513,7 +528,7 @@ After `6A80`, the wallet can still send SIGN. The app then has no descriptor: se
 Wallet -> DMK:    sign this transaction
 DMK    -> CAL:    get certificate + descriptor (issuance ID)
 DMK    -> device: B0 06  LOAD_CERTIFICATE (standard SDK command, P1 = COIN_META)  <- 9000
-DMK    -> device: E0 22  PROVIDE_MPT_DESCRIPTOR                                <- 9000 / 6A80
+DMK    -> device: E0 22  PROVIDE_MPT_DESCRIPTOR                                <- 9000 / 6A80 / 6A84
 DMK    -> device: E0 04  SIGN (transaction chunks)                             <- signature / 6985
 ```
 
@@ -522,7 +537,7 @@ DMK    -> device: E0 04  SIGN (transaction chunks)                             <
 | CAL has no descriptor | The DMK does not send `E0 22`. Payment and Clawback: blind signing. Other MPT transactions: clear signing without the Token field. |
 | The app returns `6A80` | The DMK sends the transaction. Same result as the row above. |
 | Blind signing is disabled and no valid descriptor is stored | The app shows the existing blind-signing error screen and returns `6985` at once. |
-| The user rejects | The app returns `6985` and clears the slot. |
+| The user rejects | The app returns `6985` and clears the slots. |
 
 > [!CAUTION]
 > If blind signing is disabled in the app settings, the user cannot sign an MPT Payment or Clawback without a valid descriptor.
