@@ -227,6 +227,8 @@ const char* resolve_field_name(field_t* field) {
                 return "Fulfillment";
             case 17:
                 return "Condition";
+            case 30:
+                return "MPToken Metadata";
         }
     }
 
