@@ -15,9 +15,9 @@
  *  limitations under the License.
  ********************************************************************************/
 
+#include "dynamic_token_info.h"
 
 #include "os.h"
-#include "dynamic_token_info.h"
 
 dynamic_token_info_pool_t g_dynamic_token_info;
 
@@ -26,25 +26,26 @@ void reset_dynamic_token_info(void) {
 }
 
 // Append a parsed token descriptor to the pool.
-// The pool has a fixed maximum size defined by MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE.
-// No dynamic allocation as the pool size is fixed and small.
+// The pool has a fixed maximum size defined by
+// MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE. No dynamic allocation as the pool size is
+// fixed and small.
 int dynamic_token_info_set(dynamic_token_info_t info) {
     if (g_dynamic_token_info.count >= MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE) {
         PRINTF("dynamic_token_info_add: pool full (capacity=%u)\n",
-               (unsigned) MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE);
+               (unsigned)MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE);
         return -1;
     }
 
-    memcpy(&g_dynamic_token_info.entries[g_dynamic_token_info.count],
-           &info,
+    memcpy(&g_dynamic_token_info.entries[g_dynamic_token_info.count], &info,
            sizeof(dynamic_token_info_t));
     g_dynamic_token_info.count++;
     return 0;
 }
 
-// Linear scan over all received entries for a mint. `constrain_kind` additionally demands
-// the entry's token program kind, for callers that saw which program the instruction called.
-static const dynamic_token_info_t *find_entry(const uint8_t *issuance_id) {
+// Linear scan over all received entries for a mint. `constrain_kind`
+// additionally demands the entry's token program kind, for callers that saw
+// which program the instruction called.
+static const dynamic_token_info_t* find_entry(const uint8_t* issuance_id) {
     if (issuance_id == NULL) {
         return NULL;
     }
@@ -52,33 +53,35 @@ static const dynamic_token_info_t *find_entry(const uint8_t *issuance_id) {
         if (!g_dynamic_token_info.entries[i].received) {
             continue;
         }
-        if (memcmp(g_dynamic_token_info.entries[i].issuance_id, issuance_id, MPT_ISSUANCE_ID_LEN) != 0) {
+        if (memcmp(g_dynamic_token_info.entries[i].issuance_id, issuance_id,
+                   MPT_ISSUANCE_ID_LEN) != 0) {
             continue;
         }
         return &g_dynamic_token_info.entries[i];
     }
-    PRINTF("find_entry: no match for issuance_id '%.*H'\n", MPT_ISSUANCE_ID_LEN, issuance_id);
+    PRINTF("find_entry: no match for issuance_id '%.*H'\n", MPT_ISSUANCE_ID_LEN,
+           issuance_id);
     return NULL;
 }
 
-const char *get_dynamic_token_symbol(const uint8_t *issuance_id) {
-    const dynamic_token_info_t *found = find_entry(issuance_id);
+const char* get_dynamic_token_symbol(const uint8_t* issuance_id) {
+    const dynamic_token_info_t* found = find_entry(issuance_id);
     if (found == NULL) {
-        PRINTF("get_dynamic_token_symbol: no match for issuance_id '%.*H'\n", MPT_ISSUANCE_ID_LEN, issuance_id);
+        PRINTF("get_dynamic_token_symbol: no match for issuance_id '%.*H'\n",
+               MPT_ISSUANCE_ID_LEN, issuance_id);
         return NULL;
     }
     PRINTF("get_dynamic_token_symbol: issuance_id '%.*H' == ticker '%s'\n",
-           MPT_ISSUANCE_ID_LEN,
-           found->issuance_id,
-           found->ticker);
+           MPT_ISSUANCE_ID_LEN, found->issuance_id, found->ticker);
     return found->ticker;
 }
 
-int get_dynamic_token_scale(const uint8_t *issuance_id) {
-    const dynamic_token_info_t *found = find_entry(issuance_id);
+int get_dynamic_token_scale(const uint8_t* issuance_id) {
+    const dynamic_token_info_t* found = find_entry(issuance_id);
     if (found == NULL) {
-        PRINTF("get_dynamic_token_scale: no match for issuance_id '%.*H'\n", MPT_ISSUANCE_ID_LEN, issuance_id);
+        PRINTF("get_dynamic_token_scale: no match for issuance_id '%.*H'\n",
+               MPT_ISSUANCE_ID_LEN, issuance_id);
         return -1;
     }
-    return (int) found->scale;
+    return (int)found->scale;
 }

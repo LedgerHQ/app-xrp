@@ -15,25 +15,24 @@
  *  limitations under the License.
  ********************************************************************************/
 
+#include "provide_mpt_descriptor.h"
+
+#include <ctype.h>
 #include <os.h>
 #include <status_words.h>
 #include <stdint.h>
 #include <string.h>
-#include <ctype.h>
 
-#include "globals.h"
+#include "constants.h"
 #include "dynamic_token_info.h"
-
+#include "globals.h"
+#include "io.h"
+#include "ledger_pki.h"
 #include "macros.h"
 #include "os_pki.h"
-#include "ledger_pki.h"
 #include "tlv_use_case_dynamic_descriptor.h"
 
-#include "provide_mpt_descriptor.h"
-#include "io.h"
-#include "constants.h"
-
-#define XRP_SLIP_44_VALUE          144 // 0x90
+#define XRP_SLIP_44_VALUE 144  // 0x90
 #define XRP_SLIP_44_VALUE_HARDENED (0x80000000 | XRP_SLIP_44_VALUE)
 
 // https://ledgerhq.atlassian.net/wiki/spaces/~624b62984fe01d006ba98a93/pages/5603262535/Token+Dynamic+Descriptor
@@ -41,7 +40,8 @@
 /**
  * @brief TUID data structure for parsing
  *
- * The output structure of the TUID TLV parser that will be filled by our handlers
+ * The output structure of the TUID TLV parser that will be filled by our
+ * handlers
  */
 typedef struct tlv_TUID_data_s {
     TLV_reception_t received_tags;
@@ -53,7 +53,8 @@ typedef struct tlv_TUID_data_s {
  *
  * Function is of tlv_handler_cb_t type
  */
-static bool handle_tuid_issuance_id(const tlv_data_t *data, tlv_TUID_data_t *tlv_TUID_data) {
+static bool handle_tuid_issuance_id(const tlv_data_t* data,
+                                    tlv_TUID_data_t* tlv_TUID_data) {
     PRINTF("Handling TUID ISSUANCE_ID tag\n");
     // Issuance ID must be exactly 32 bytes (ISSUANCE_ID_LEN)
     return get_buffer_from_tlv_data(data,
@@ -72,8 +73,9 @@ static bool handle_tuid_issuance_id(const tlv_data_t *data, tlv_TUID_data_t *tlv
 
 // Use SDK macro to generate TUID parser function
 // This creates:
-// parse_dynamic_token_tuid(const buffer_t *payload, void *tlv_out, TLV_reception_t *received)
-// The parser strictly validates that only defined tags are present
+// parse_dynamic_token_tuid(const buffer_t *payload, void *tlv_out,
+// TLV_reception_t *received) The parser strictly validates that only defined
+// tags are present
 DEFINE_TLV_PARSER(TUID_TLV_TAGS, NULL, parse_dynamic_token_tuid)
 
 /**
@@ -110,8 +112,7 @@ static int reject_descriptor(void) {
 }
 
 int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
-                uint8_t data_length) {
-
+                                  uint8_t data_length) {
     if (p1 != 0 || p2 != 0) {
         return io_send_sw(SWO_WRONG_P1_P2);
     }
@@ -130,11 +131,13 @@ int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     // Parse and validate TLV descriptor using SDK function
     // This performs:
     //   1. TLV structure parsing (all 8 tags)
-    //   2. Signature verification via PKI (CERTIFICATE_PUBLIC_KEY_USAGE_COIN_META)
+    //   2. Signature verification via PKI
+    //   (CERTIFICATE_PUBLIC_KEY_USAGE_COIN_META)
     //   3. Version check
     //   4. Application name validation
     tlv_dynamic_descriptor_out_t tlv_output = {0};
-    tlv_dynamic_descriptor_status_t status = tlv_use_case_dynamic_descriptor(&buf, &tlv_output);
+    tlv_dynamic_descriptor_status_t status =
+        tlv_use_case_dynamic_descriptor(&buf, &tlv_output);
 
     if (status != TLV_DYNAMIC_DESCRIPTOR_SUCCESS) {
         PRINTF("Failed to parse TLV descriptor: status=0x%x\n", status);
@@ -150,8 +153,7 @@ int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     // Validate coin type matches SLIP-44 value
     if (!validate_coin_type(tlv_output.coin_type)) {
         PRINTF("Invalid coin type - expected 0x%08x or 0x%08x, got 0x%08x\n",
-               XRP_SLIP_44_VALUE,
-               XRP_SLIP_44_VALUE_HARDENED,
+               XRP_SLIP_44_VALUE, XRP_SLIP_44_VALUE_HARDENED,
                tlv_output.coin_type);
         return reject_descriptor();
     }
@@ -169,19 +171,22 @@ int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     // Parse TUID (Token Unique IDentifier) sub-TLV
     // We call the function crafted by the Macro
     tlv_TUID_data_t tlv_TUID_data = {0};
-    if (!parse_dynamic_token_tuid(&tlv_output.TUID, &tlv_TUID_data, &tlv_TUID_data.received_tags)) {
+    if (!parse_dynamic_token_tuid(&tlv_output.TUID, &tlv_TUID_data,
+                                  &tlv_TUID_data.received_tags)) {
         PRINTF("Failed to parse TUID sub-TLV\n");
         return reject_descriptor();
     }
 
     // Verify that the required TAG_TOKEN_ADDRESS was received in the TUID
-    if (!TLV_CHECK_RECEIVED_TAGS(tlv_TUID_data.received_tags, TAG_ISSUANCE_ID)) {
+    if (!TLV_CHECK_RECEIVED_TAGS(tlv_TUID_data.received_tags,
+                                 TAG_ISSUANCE_ID)) {
         PRINTF("Error: missing required ISSUANCE_ID in TUID\n");
         return reject_descriptor();
     }
 
     new_entry.received = true;
-    memcpy(new_entry.issuance_id, tlv_TUID_data.issuance_id.ptr, MPT_ISSUANCE_ID_LEN);
+    memcpy(new_entry.issuance_id, tlv_TUID_data.issuance_id.ptr,
+           MPT_ISSUANCE_ID_LEN);
     strncpy(new_entry.ticker, tlv_output.ticker, MAX_MPT_TICKER_SIZE);
     new_entry.scale = tlv_output.magnitude;
 
@@ -192,5 +197,4 @@ int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     }
 
     return io_send_sw(SWO_SUCCESS);
-
 }

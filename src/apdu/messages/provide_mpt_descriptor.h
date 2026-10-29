@@ -50,5 +50,7 @@
  * @param[in] data_length Length of the TLV payload buffer
  * @return Status word (SWO_SUCCESS on success, SW_INVALID_DYNAMIC_TOKEN on failure)
  */
-int handle_provide_mpt_descriptor(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
-                uint8_t data_length);
+int handle_provide_mpt_descriptor(uint8_t p1,
+                                  uint8_t p2,
+                                  uint8_t *work_buffer,
+                                  uint8_t data_length);

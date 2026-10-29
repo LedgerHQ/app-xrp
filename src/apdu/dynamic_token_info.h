@@ -23,10 +23,10 @@
 #define MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE 2
 
 typedef struct dynamic_token_info_s {
-    bool received;                               ///< True if valid TLV descriptor received and verified
-    uint8_t issuance_id[MPT_ISSUANCE_ID_LEN];    ///< 24-byte issuance ID extracted from TUID
-    char ticker[MAX_MPT_TICKER_SIZE + 1];        ///< MPT ticker
-    uint8_t scale;                               ///< Number of decimals (asset scale) from magnitude field
+    bool received;  ///< True if valid TLV descriptor received and verified
+    uint8_t issuance_id[MPT_ISSUANCE_ID_LEN];  ///< 24-byte issuance ID extracted from TUID
+    char ticker[MAX_MPT_TICKER_SIZE + 1];      ///< MPT ticker
+    uint8_t scale;  ///< Number of decimals (asset scale) from magnitude field
 } dynamic_token_info_t;
 
 typedef struct dynamic_token_info_pool_s {
