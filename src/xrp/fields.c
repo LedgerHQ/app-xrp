@@ -153,6 +153,8 @@ const char* resolve_field_name(field_t* field) {
                 return "NFToken Sell Offer";
             case 0xFE:
                 return "NFToken Offer";
+            case 0xFD:
+                return "Credential ID";
         }
     }
 
@@ -239,6 +241,8 @@ const char* resolve_field_name(field_t* field) {
             // vector 256
             case 4:
                 return "NFToken Offers";
+            case 5:
+                return "Credential IDs";
         }
     }
 
@@ -298,6 +302,10 @@ const char* resolve_field_name(field_t* field) {
                 return "NFTokens";
             case 25:
                 return "Auth Accounts";
+            case 26:
+                return "Authorize Credentials";
+            case 27:
+                return "Unauthorize Credentials";
         }
     }
 
@@ -352,10 +360,22 @@ bool is_field_recognized(field_t* field) {
     return resolve_field_name(field) != UNKNOWN_FIELD_NAME;
 }
 
+bool is_credential_list(const field_t* field) {
+    return field->data_type == STI_ARRAY &&
+           (field->id == XRP_STARRAY_AUTHORIZE_CREDS ||
+            field->id == XRP_STARRAY_UNAUTHORIZE_CREDS);
+}
+
 bool is_field_hidden(field_t* field) {
     HIDE(STI_UINT32, XRP_UINT32_SEQUENCE);
     HIDE(STI_UINT32, XRP_UINT32_LAST_LEDGER_SEQUENCE);
     HIDE(STI_VL, XRP_VL_SIGNING_PUB_KEY);
+
+    // The entries of these two arrays look the same, so only the array row
+    // tells the user whether the DepositPreauth grants or removes access.
+    if (is_credential_list(field)) {
+        return false;
+    }
 
     if (field->data_type == STI_ARRAY || field->data_type == STI_OBJECT ||
         field->data_type == STI_PATHSET) {

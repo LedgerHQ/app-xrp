@@ -105,6 +105,8 @@ typedef enum {
 // of its own, so this display-only value is picked far outside the range
 // rippled actually assigns to Hash256 fields.
 #define XRP_HASH256_NFTOKEN_OFFER 0xFE
+// Same as above, for the entries of CredentialIDs
+#define XRP_HASH256_CREDENTIAL_ID 0xFD
 // AMOUNT
 #define XRP_UINT64_AMOUNT                    0x01
 #define XRP_UINT64_BALANCE                   0x02
@@ -163,6 +165,7 @@ typedef enum {
 
 // VECTOR256
 #define XRP_VECTOR256_NF_TOKEN_OFFERS 0x04
+#define XRP_VECTOR256_CREDENTIAL_IDS  0x05
 // STOBJECT
 #define XRP_STOBJECT_MEMO         0x0A
 #define XRP_STOBJECT_SIGNER_ENTRY 0x0B
@@ -177,6 +180,8 @@ typedef enum {
 #define XRP_STARRAY_MAJORITIES          0x10
 #define XRP_STARRAY_DISABLED_VALIDATORS 0x11
 #define XRP_STARRAY_AUTH_ACCOUNTS       0x19
+#define XRP_STARRAY_AUTHORIZE_CREDS     0x1A
+#define XRP_STARRAY_UNAUTHORIZE_CREDS   0x1B
 // ISSUE
 #define XRP_ISSUE_ASSET  0x03
 #define XRP_ISSUE_ASSET2 0x04
@@ -262,6 +267,7 @@ typedef struct {
 bool is_normal_account_field(field_t *field);
 const char *resolve_field_name(field_t *field);
 bool is_field_hidden(field_t *field);
+bool is_credential_list(const field_t *field);
 bool is_field_recognized(field_t *field);
 
 #endif  // LEDGER_APP_XRP_FIELDS_H

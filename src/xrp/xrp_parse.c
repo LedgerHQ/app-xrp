@@ -362,18 +362,19 @@ err_t read_vector256_field(parseContext_t* context, field_t* field) {
         field_t* hash256;
         CHECK(append_new_field(context, &hash256));
         hash256->data_type = STI_HASH256;
-        // A Vector256 entry carries no buy/sell semantics of its own; label
-        // it generically and let the array index tell entries apart.
+        // A Vector256 entry carries no semantics of its own; label it after
+        // its Vector256 field and let the array index tell entries apart.
         //
-        // The XRPL protocol also has Vector256 fields other than
-        // NFTokenOffers (Indexes, Hashes, Amendments, CredentialIDs), but
-        // this app only recognizes NFTokenOffers (field id 4) in
-        // resolve_field_name()'s STI_VECTOR256 case (fields.c): any other
-        // Vector256 field's own id resolves to "Unknown" and forces blind
-        // signing before these synthesized entries are ever displayed. That
-        // is why it's safe to hardcode this label here rather than branch
-        // on field->id.
-        hash256->id = XRP_HASH256_NFTOKEN_OFFER;
+        // The XRPL protocol also has other Vector256 fields (Indexes,
+        // Hashes, Amendments), but this app only recognizes NFTokenOffers
+        // (id 4) and CredentialIDs (id 5) in resolve_field_name()'s
+        // STI_VECTOR256 case (fields.c): any other Vector256 field's own id
+        // resolves to "Unknown" and forces blind signing before these
+        // synthesized entries are ever displayed. That is why the
+        // NFTokenOffers label is a safe default here.
+        hash256->id = field->id == XRP_VECTOR256_CREDENTIAL_IDS
+                          ? XRP_HASH256_CREDENTIAL_ID
+                          : XRP_HASH256_NFTOKEN_OFFER;
         hash256->data.hash256 =
             (hash256_t*)(field->data.ptr + (i * XRP_VECTOR256_SIZE));
         hash256->length = XRP_VECTOR256_SIZE;
@@ -414,7 +415,21 @@ void handle_array_field(parseContext_t* context, field_t* field) {
         context->array_index1 = 0;
         context->array_index2 = 0;
     } else {
-        // End array
+        // End array: save the number of entries on the array's own row (only
+        // kept for the arrays that is_field_hidden() does not hide)
+        for (uint8_t i = context->result.num_fields; i > 0; --i) {
+            field_t* header = &context->result.fields[i - 1];
+            bool is_header_of_this_array =
+                header->data_type == STI_ARRAY &&
+                header->id == context->current_array &&
+                header->array_info.type == ARRAY_NONE;
+            if (is_header_of_this_array) {
+                // Entries are numbered from 1, so the last index is the count
+                header->data.u8 = context->array_index1;
+                header->length = sizeof(uint8_t);
+                break;
+            }
+        }
         context->current_array = ARRAY_NONE;
     }
 }

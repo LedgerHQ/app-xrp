@@ -62,6 +62,10 @@ void format_field(field_t* field, field_value_t* dst) {
         case STI_VECTOR256:
             vector_formatter256(field, dst);
             break;
+        case STI_ARRAY:
+            // Only visible arrays reach this point: show their entry count
+            uint8_formatter(field, dst);
+            break;
         case STI_ACCOUNT:
             account_formatter(field, dst);
             break;
