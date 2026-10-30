@@ -130,6 +130,9 @@ static bool is_supported_transaction_type(uint16_t t) {
         case TRANSACTION_MPTOKEN_ISSUANCE_DESTROY:
         case TRANSACTION_MPTOKEN_ISSUANCE_SET:
         case TRANSACTION_MPTOKEN_AUTHORIZE:
+        case TRANSACTION_CREDENTIAL_CREATE:
+        case TRANSACTION_CREDENTIAL_ACCEPT:
+        case TRANSACTION_CREDENTIAL_DELETE:
             return true;
         default:
             return false;

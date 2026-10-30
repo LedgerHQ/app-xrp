@@ -229,6 +229,8 @@ const char* resolve_field_name(field_t* field) {
                 return "Condition";
             case 30:
                 return "MPToken Metadata";
+            case 31:
+                return "Credential Type";
         }
     }
 
@@ -260,6 +262,8 @@ const char* resolve_field_name(field_t* field) {
                 return "NFToken Minter";
             case 11:
                 return "Account Holder";
+            case 24:
+                return "Subject";
         }
     }
 

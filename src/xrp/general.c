@@ -113,6 +113,12 @@ static const char* resolve_transaction_name(uint16_t value) {
             return "MPToken Issuance Set";
         case TRANSACTION_MPTOKEN_AUTHORIZE:
             return "MPToken Authorize";
+        case TRANSACTION_CREDENTIAL_CREATE:
+            return "Credential Create";
+        case TRANSACTION_CREDENTIAL_ACCEPT:
+            return "Credential Accept";
+        case TRANSACTION_CREDENTIAL_DELETE:
+            return "Credential Delete";
         default:
             return "Unknown";
     }
@@ -172,6 +178,7 @@ static bool should_format_blob_as_string(field_t* field) {
         case XRP_VL_MEMO_DATA:
         case XRP_VL_URI:
         case XRP_VL_MPTOKEN_METADATA:
+        case XRP_VL_CREDENTIAL_TYPE:
             return is_purely_ascii(field->data.ptr, field->length, false);
         default:
             return false;

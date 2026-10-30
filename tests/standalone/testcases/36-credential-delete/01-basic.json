@@ -1,0 +1,11 @@
+{
+  "Account": "OWN_ADDR",
+  "CredentialType": "6167656E745F6964656E746974795F7631",
+  "Fee": "10",
+  "Issuer": "rwArMdV7Ze7VgwDfShLXRqkYmDjUTkS5JJ",
+  "LastLedgerSequence": 107960533,
+  "Sequence": 107960177,
+  "SigningPubKey": "OWN_PUBKEY",
+  "Subject": "rKMqLVrDNoHYsNSKAARN8km48VpVXJN7M5",
+  "TransactionType": "CredentialDelete"
+}

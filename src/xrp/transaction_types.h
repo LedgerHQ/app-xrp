@@ -59,6 +59,9 @@
 #define TRANSACTION_MPTOKEN_ISSUANCE_DESTROY 55
 #define TRANSACTION_MPTOKEN_ISSUANCE_SET     56
 #define TRANSACTION_MPTOKEN_AUTHORIZE        57
+#define TRANSACTION_CREDENTIAL_CREATE        58
+#define TRANSACTION_CREDENTIAL_ACCEPT        59
+#define TRANSACTION_CREDENTIAL_DELETE        60
 
 static inline bool is_transaction_type_field(field_t *field) {
     return field->data_type == STI_UINT16 && field->id == XRP_UINT16_TRANSACTION_TYPE;
