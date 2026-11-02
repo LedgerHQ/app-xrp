@@ -56,7 +56,7 @@ typedef struct tlv_TUID_data_s {
 static bool handle_tuid_issuance_id(const tlv_data_t* data,
                                     tlv_TUID_data_t* tlv_TUID_data) {
     PRINTF("Handling TUID ISSUANCE_ID tag\n");
-    // Issuance ID must be exactly 32 bytes (ISSUANCE_ID_LEN)
+    // Issuance ID must be exactly 24 bytes (MPT_ISSUANCE_ID_LEN)
     return get_buffer_from_tlv_data(data,
                                     // output of the helper
                                     &tlv_TUID_data->issuance_id,
@@ -79,9 +79,9 @@ static bool handle_tuid_issuance_id(const tlv_data_t* data,
 DEFINE_TLV_PARSER(TUID_TLV_TAGS, NULL, parse_dynamic_token_tuid)
 
 /**
- * @brief Validate coin type matches boilerplate's SLIP-44 value
+ * @brief Validate coin type matches the XRP SLIP-44 value
  *
- * Accepts both non-hardened (0x8001) and hardened (0x80008001) forms.
+ * Accepts both non-hardened (144) and hardened (0x80000090) forms.
  *
  * @param[in] coin_type Coin type from TLV descriptor
  * @return true if coin type is valid

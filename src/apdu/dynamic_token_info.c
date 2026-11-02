@@ -44,9 +44,7 @@ int dynamic_token_info_set(dynamic_token_info_t info) {
     return 0;
 }
 
-// Linear scan over all received entries for a mint. `constrain_kind`
-// additionally demands the entry's token program kind, for callers that saw
-// which program the instruction called.
+// Linear scan over all received entries for an MPT issuance ID
 static const dynamic_token_info_t* find_entry(const uint8_t* issuance_id) {
     if (issuance_id == NULL) {
         return NULL;

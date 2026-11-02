@@ -48,7 +48,8 @@
  * @param[in] p2 APDU P2 parameter (must be 0)
  * @param[in] work_buffer Pointer to buffer containing TLV payload
  * @param[in] data_length Length of the TLV payload buffer
- * @return Status word (SWO_SUCCESS on success, SW_INVALID_DYNAMIC_TOKEN on failure)
+ * @return Status word (SWO_SUCCESS on success, SWO_INCORRECT_DATA, SWO_WRONG_P1_P2
+ *         or SWO_INSUFFICIENT_MEMORY on failure)
  */
 int handle_provide_mpt_descriptor(uint8_t p1,
                                   uint8_t p2,
