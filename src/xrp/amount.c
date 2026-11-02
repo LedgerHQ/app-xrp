@@ -375,13 +375,6 @@ static int format_mpt_amount(uint8_t* issuance_id, uint64_t value, char* buf,
         size--;
     }
 
-    if (value << 1u == 0) {
-        // Special case for the value zero
-        *p++ = '0';
-        size--;
-        return 0;
-    }
-
     return parse_fixed_point_decimal_number(p, size, value, asset_scale);
 }
 
