@@ -7,6 +7,7 @@ pytest-3 -v -s
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from ledgered.devices import Device, DeviceType  # type: ignore [import]
@@ -409,7 +410,7 @@ def test_sign_rejected_tx(backend: BackendInterface, navigator: Navigator, rejec
 
 # The SDK checks the descriptor structure, the signature, the version and the
 # application name. The app then checks the coin type, ticker, scale and TUID.
-INVALID_DESCRIPTORS = {
+INVALID_DESCRIPTORS: dict[str, dict[str, Any]] = {
     "wrong-coin-type": {"chain_id": 0x8000003C},
     "wrong-app-name": {"app_name": "Ethereum"},
     "corrupt-signature": {"corrupt_signature": True},
@@ -427,7 +428,7 @@ def test_provide_mpt_descriptor_invalid(backend: BackendInterface, navigator: Na
     xrp = XRPClient(backend, navigator)
     backend.raise_policy = RaisePolicy.RAISE_NOTHING
 
-    args = {"ticker": "TST", "scale": 2, "issuance_id": bytes(24)} | INVALID_DESCRIPTORS[case]
+    args: dict[str, Any] = {"ticker": "TST", "scale": 2, "issuance_id": bytes(24)} | INVALID_DESCRIPTORS[case]
     reply = xrp.provide_mpt_descriptor(**args)
     assert reply.status == Errors.SW_INCORRECT_DATA
 
