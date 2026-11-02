@@ -173,11 +173,11 @@ bool has_more(uint8_t p1) { return (p1 & P1_MASK_MORE) != 0; }
 int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
                         uint8_t data_length) {
     if (!is_first(p1)) {
-        return io_send_sw(SWO_INCORRECT_DATA);
+        return send_error(SWO_INCORRECT_DATA);
     }
 
     if (data_length < 1) {
-        return io_send_sw(SWO_INCORRECT_DATA);
+        return send_error(SWO_INCORRECT_DATA);
     }
 
     // Reset old transaction data that might still remain
@@ -192,7 +192,7 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     if (!parse_bip32_path(work_buffer, path_length, data_length, path_parsed,
                           MAX_BIP32_PATH)) {
         PRINTF("Invalid path\n");
-        return io_send_sw(SWO_FUNCTION_NOT_SUPPORTED);
+        return send_error(SWO_FUNCTION_NOT_SUPPORTED);
     }
 
     tmp_ctx.transaction_context.path_length = path_length;
@@ -200,10 +200,10 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
     data_length -= sizeof(uint32_t) * tmp_ctx.transaction_context.path_length;
 
     if (((p2 & P2_SECP256K1) == 0) && ((p2 & P2_ED25519) == 0)) {
-        return io_send_sw(SWO_WRONG_P1_P2);
+        return send_error(SWO_WRONG_P1_P2);
     }
     if (((p2 & P2_SECP256K1) != 0) && ((p2 & P2_ED25519) != 0)) {
-        return io_send_sw(SWO_WRONG_P1_P2);
+        return send_error(SWO_WRONG_P1_P2);
     }
     tmp_ctx.transaction_context.curve =
         (((p2 & P2_ED25519) != 0) ? CX_CURVE_Ed25519 : CX_CURVE_256K1);
@@ -214,7 +214,7 @@ int handle_first_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
 int handle_subsequent_packet(uint8_t p1, uint8_t p2, uint8_t* work_buffer,
                              uint8_t data_length) {
     if (is_first(p1)) {
-        return io_send_sw(SWO_INCORRECT_DATA);
+        return send_error(SWO_INCORRECT_DATA);
     }
 
     return handle_packet_content(p1, p2, work_buffer, data_length);
