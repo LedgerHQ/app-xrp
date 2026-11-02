@@ -296,6 +296,13 @@ err_t read_amount(parseContext_t* context, field_t* field) {
             }
             CHECK(read_fixed_size_field(context, field, MPT_AMOUNT_LEN));
 
+            // XLS-33 limits MPT amounts to 2^63 - 1, so the top bit of the
+            // 64-bit value that follows the header must be clear
+            if ((field->data.ptr[1] & 0x80u) != 0) {
+                err.err = INVALID_STATE;
+                return err;
+            }
+
             // Add issuer field from MPT amount
             field_t* issuer;
             CHECK(append_new_field(context, &issuer));
