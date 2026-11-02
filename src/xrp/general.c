@@ -133,7 +133,7 @@ void uint16_formatter(field_t* field, field_value_t* dst) {
 }
 
 void uint64_formatter(field_t* field, field_value_t* dst) {
-    uint64_t value = field->data.u64;
+    uint64_t value = read_unsigned64(field->data.ptr);
     // uint64_t is unsigned long on 64-bit hosts (unit tests, fuzzer)
     snprintf(dst->buf, sizeof(dst->buf), "%llu", (unsigned long long)value);
 }

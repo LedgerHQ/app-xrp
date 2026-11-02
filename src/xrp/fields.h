@@ -241,7 +241,6 @@ typedef struct {
         uint8_t u8;
         uint16_t u16;
         uint32_t u32;
-        uint64_t u64;
         hash128_t *hash128;
         hash192_t *hash192;
         hash256_t *hash256;
