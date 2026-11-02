@@ -806,6 +806,8 @@ err_t parse_tx_internal(parseContext_t* context) {
     //
     // An MPT amount also forces blind signing if no stored descriptor
     // matches its issuance ID, since the app cannot show its ticker and scale.
+    // An AssetScale above MAX_MPT_SCALE forces blind signing too, since the
+    // app cannot show MaximumAmount in tokens with it.
     for (uint8_t i = 0; i < context->result.num_fields; ++i) {
         field_t* field = &context->result.fields[i];
         if (!is_field_recognized(field)) {
@@ -814,6 +816,12 @@ err_t parse_tx_internal(parseContext_t* context) {
         }
         if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
             get_dynamic_token_symbol(field->data.ptr + 1 + 8) == NULL) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        if (field->data_type == STI_UINT8 &&
+            field->id == XRP_UINT8_ASSET_SCALE &&
+            field->data.u8 > MAX_MPT_SCALE) {
             err.err = BLIND_SIGN_REQUIRED;
             return err;
         }
