@@ -1,5 +1,5 @@
 Transaction Type; Payment
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Amount; XRP 1
 Fee; XRP 0.0001
-Destination;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Destination; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy

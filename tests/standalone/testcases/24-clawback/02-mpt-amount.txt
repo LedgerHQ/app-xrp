@@ -1,0 +1,7 @@
+Transaction Type; Clawback
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Ticket Sequence; 105785233
+Amount; TST 0.01
+Issuer; rwA8orrVtNPuBykRvQdDJzRDQbe7CuxCiR
+Fee; XRP 0.01006
+Account Holder; rDvuE3MJoh7FtiWvF3qTYCgFQmtXkiuVE2

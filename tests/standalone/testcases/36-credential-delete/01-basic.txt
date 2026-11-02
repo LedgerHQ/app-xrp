@@ -1,0 +1,6 @@
+Transaction Type; Credential Delete
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Fee; XRP 0.00001
+Credential Type; agent_identity_v1
+Issuer; rwArMdV7Ze7VgwDfShLXRqkYmDjUTkS5JJ
+Subject; rKMqLVrDNoHYsNSKAARN8km48VpVXJN7M5

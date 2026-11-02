@@ -1,5 +1,5 @@
 Transaction Type; NFToken Cancel Offer
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Fee; XRP 0.000015
 NFToken Offers; 7
 NFToken Offer [1]; 1111111111111111111111111111111111111111111111111111111111111111
