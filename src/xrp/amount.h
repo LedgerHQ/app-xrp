@@ -20,11 +20,13 @@
 #define LEDGER_APP_XRP_AMOUNT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include "fields.h"
 
 void amount_formatter(field_t *field, field_value_t *dst);
 void currency_formatter(field_t *field, field_value_t *dst);
 void mpt_token_formatter(field_t *field, field_value_t *dst);
+int format_mpt_value(uint64_t value, uint8_t scale, char *buf, size_t size);
 
 bool has_non_standard_currency(field_t *field);
 bool is_all_zeros(const uint8_t *data, uint8_t length);

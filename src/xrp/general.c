@@ -20,12 +20,14 @@
 
 #include <string.h>
 
+#include "amount.h"
 #include "ascii_strings.h"
 #include "flags.h"
 #include "fmt.h"
 #include "limitations.h"
 #include "percentage.h"
 #include "readers.h"
+#include "sign_transaction.h"
 #include "time.h"
 #include "transaction_types.h"
 #include "xrp_helpers.h"
@@ -127,13 +129,37 @@ void uint16_formatter(field_t* field, field_value_t* dst) {
     if (is_transaction_type_field(field)) {
         const char* name = resolve_transaction_name(value);
         strncpy(dst->buf, name, sizeof(dst->buf));
+    } else if (field->id == XRP_UINT16_TRANSFER_FEE) {
+        format_transfer_fee(field, dst);
     } else {
         snprintf(dst->buf, sizeof(dst->buf), "%u", value);
     }
 }
 
+// AssetScale of the transaction, or 0 if it has none. AssetScale comes after
+// MaximumAmount in the serialized transaction, so the parser does not know it
+// yet when it reads MaximumAmount. All fields are parsed when they are shown.
+static uint8_t get_asset_scale(void) {
+    for (uint8_t i = 0; i < parse_context.result.num_fields; i++) {
+        const field_t* field = &parse_context.result.fields[i];
+        if (field->data_type == STI_UINT8 &&
+            field->id == XRP_UINT8_ASSET_SCALE && field->object_depth == 0) {
+            return field->data.u8;
+        }
+    }
+    return 0;
+}
+
 void uint64_formatter(field_t* field, field_value_t* dst) {
     uint64_t value = read_unsigned64(field->data.ptr);
+
+    // MaximumAmount is in the smallest unit of the MPT: show it in tokens
+    if (field->id == XRP_UINT64_MPTOKEN_MAXIMUM_AMOUNT &&
+        format_mpt_value(value, get_asset_scale(), dst->buf,
+                         sizeof(dst->buf)) == 0) {
+        return;
+    }
+
     // uint64_t is unsigned long on 64-bit hosts (unit tests, fuzzer)
     snprintf(dst->buf, sizeof(dst->buf), "%llu", (unsigned long long)value);
 }

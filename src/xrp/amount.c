@@ -336,6 +336,11 @@ static int format_issued_currency(uint64_t value, char* buf, size_t size) {
     return parse_decimal_number(p, size, sign, exponent, mantissa);
 }
 
+int format_mpt_value(uint64_t value, uint8_t scale, char* buf, size_t size) {
+    memset(buf, 0, size);
+    return parse_fixed_point_decimal_number(buf, size, value, scale);
+}
+
 static int format_mpt_issuer(uint8_t* issuance_id, char* buf, size_t size) {
     const char* p = get_dynamic_token_symbol(issuance_id);
 
