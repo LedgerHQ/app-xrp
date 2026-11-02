@@ -1,0 +1,11 @@
+{
+  "TransactionType": "MPTokenAuthorize",
+  "Flags": 1,
+  "Sequence": 103888928,
+  "LastLedgerSequence": 107764593,
+  "Fee": "12",
+  "SigningPubKey": "OWN_PUBKEY",
+  "Account": "OWN_ADDR",
+  "MPTokenIssuanceID": "0631381B71048C4D35D2044917EE3C26F60E6CA8FC954A71",
+  "Holder": "rG4w2E3eHBiJvBSmjwBbJHi7FrCdowtDNd"
+}

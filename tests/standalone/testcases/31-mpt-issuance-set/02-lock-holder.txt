@@ -1,0 +1,6 @@
+Transaction Type; MPToken Issuance Set
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Flags; Lock
+Fee; XRP 0.000012
+Account Holder; rG4w2E3eHBiJvBSmjwBbJHi7FrCdowtDNd
+Issuance ID; 06250c1982a2a3c10b2ad7917e90f6538bd18553eae55aef

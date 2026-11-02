@@ -1,0 +1,13 @@
+{
+  "TransactionType": "MPTokenIssuanceCreate",
+  "Flags": 126,
+  "Sequence": 103888923,
+  "LastLedgerSequence": 107764591,
+  "MaximumAmount": "7FFFFFFFFFFFFFFF",
+  "Fee": "12",
+  "SigningPubKey": "OWN_PUBKEY",
+  "MPTokenMetadata": "00FF10E2",
+  "Account": "OWN_ADDR",
+  "AssetScale": 19,
+  "TransferFee": 50000
+}

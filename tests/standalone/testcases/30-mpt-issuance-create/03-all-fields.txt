@@ -1,0 +1,8 @@
+Transaction Type; MPToken Issuance Create
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Transfer Fee; 50000
+Flags; Can Lock, Require Auth, Can Escrow, Can Trade, Can Transfer, Can Clawback
+Maximum Amount; 9223372036854775807
+Fee; XRP 0.000012
+MPToken Metadata; 00ff10e2
+Asset Scale; 19

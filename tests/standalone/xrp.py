@@ -136,7 +136,10 @@ class Errors(IntEnum):
     SW_SECURITY_STATUS = 0x6982
     SW_WRONG_ADDRESS = 0x6985
     SW_INVALID_PATH = 0x6A80
+    # Same value as SW_INVALID_PATH: the SDK name, used by the descriptor checks
+    SW_INCORRECT_DATA = 0x6A80
     SW_INVALID_DATA = 0x6A81
+    SW_INSUFFICIENT_MEMORY = 0x6A84
     SW_INVALIDP1P2 = 0x6B00
     SW_UNKNOWN = 0x6F00
     SW_SIGN_VERIFY_ERROR = 0x6F01
@@ -266,7 +269,17 @@ class XRPClient:
         tx = self._craft_simple_tx(fees=fees, memo=memo, destination=destination, send_amount=send_amount)
         return self._client.exchange(self.CLA, Ins.SIGN, P1.ONLY, P2.CURVE_SECP256K1, packed_path + tx)
 
-    def provide_mpt_descriptor(self, ticker: str, scale: int, issuance_id: bytes, chain_id: int = 0x80000090) -> RAPDU:
+    def provide_mpt_descriptor(
+        self,
+        ticker: str,
+        scale: int,
+        issuance_id: bytes,
+        chain_id: int = 0x80000090,
+        app_name: str = "XRP",
+        tuid: bytes | None = None,
+        corrupt_signature: bool = False,
+        p1: int = 0x00,
+    ) -> RAPDU:
         """
         Provide a MPT descriptor signed with CAL test key.
 
@@ -275,29 +288,36 @@ class XRPClient:
             scale: Number of decimal places (e.g., 6 for USDC, 18 for WETH)
             issuance_id: 24-byte issuance ID for TUID
             chain_id: SLIP-44 coin type (default 0x80000090 for XRP)
+            app_name: Application name in the descriptor
+            tuid: Raw TUID content, to replace the one built from issuance_id
+            corrupt_signature: Change one byte of the signature
+            p1: P1 of the APDU, which the app requires to be 0
 
         Returns:
             RAPDU response from the device
         """
-        assert len(issuance_id) == 24, f"Issuance ID must be 24 bytes, got {len(issuance_id)}"
-
-        # Build TUID sub-TLV: tag 0x10 with 24-byte issuance ID (Boilerplate specific example)
-        tuid = format_tlv(0x10, issuance_id)
+        if tuid is None:
+            assert len(issuance_id) == 24, f"Issuance ID must be 24 bytes, got {len(issuance_id)}"
+            # Build TUID sub-TLV: tag 0x10 with 24-byte issuance ID (Boilerplate specific example)
+            tuid = format_tlv(0x10, issuance_id)
 
         # Build payload WITHOUT signature for now
         payload = format_tlv(0x01, 0x90)  # STRUCTURE_TYPE: DYNAMIC_TOKEN
         payload += format_tlv(0x02, 0x01)  # VERSION: 1
         payload += format_tlv(0x03, chain_id)  # COIN_TYPE
-        payload += format_tlv(0x04, "XRP")  # APP: application name
+        payload += format_tlv(0x04, app_name)  # APP: application name
         payload += format_tlv(0x05, ticker)  # TICKER
         payload += format_tlv(0x06, scale)  # MAGNITUDE (scale)
         payload += format_tlv(0x07, tuid)  # TUID
 
         # Sign the crafted payload and append the signature to it
-        payload += format_tlv(0x08, DYNAMIC_TOKEN_PARTNER.sign(payload))  # SIGNATURE
+        signature = bytearray(DYNAMIC_TOKEN_PARTNER.sign(payload))
+        if corrupt_signature:
+            signature[-1] ^= 0x01
+        payload += format_tlv(0x08, bytes(signature))  # SIGNATURE
 
         # Before sending the mock CAL descriptor, we need to onboard our mock CAL using a PKI certificate
         self._client.exchange_raw(DYNAMIC_TOKEN_PARTNER.get_certificate_payload(self._client.device.type))
 
-        # Send APDU with P1=0, P2=0 (no chunking for token descriptors)
-        return self._exchange(ins=Ins.PROVIDE_MPT_DESCRIPTOR, p1=0x00, p2=0x00, data=payload)
+        # Send APDU with P2=0 (no chunking for token descriptors)
+        return self._exchange(ins=Ins.PROVIDE_MPT_DESCRIPTOR, p1=p1, p2=0x00, data=payload)
