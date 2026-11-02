@@ -30,9 +30,6 @@
 #include "transaction_types.h"
 #include "xrp_helpers.h"
 
-#define PAGE_W 16
-#define ADDR_DST_OFFSET (PAGE_W * 3 + 2)
-
 void uint8_formatter(field_t* field, field_value_t* dst) {
     snprintf(dst->buf, sizeof(dst->buf), "%u", field->data.u8);
 }
@@ -217,43 +214,9 @@ void account_formatter(field_t* field, field_value_t* dst) {
         return;
     }
 
-    // Write full address to dst + ADDR_DST_OFFSET
     xrp_account_t* account = field->data.account;
-    xrp_address_t* address = (xrp_address_t*)(dst->buf + ADDR_DST_OFFSET);
+    xrp_address_t* address = (xrp_address_t*)dst->buf;
     uint16_t addr_length =
         xrp_public_key_to_encoded_base58(NULL, account, address, 0);
-
-    if (DISPLAY_SEGMENTED_ADDR && addr_length <= PAGE_W * 3) {
-        // If the application is configured to split addresses on the target
-        // device we segment the address into three parts of roughly the
-        // same length and display them each in the middle of their page
-        //
-        // The segments are positioned so that the longest segment comes first:
-        //   long segment, base segment, base segment
-
-        // 1. Calculate how long every segment is
-        uint16_t base_segment_len = addr_length / 3;
-        uint16_t long_segment_len = addr_length - 2 * base_segment_len;
-
-        // 2. Calculate the left padding required to center each segment
-        uint16_t base_padding = (PAGE_W - base_segment_len) / 2;
-        uint16_t long_padding = (PAGE_W - long_segment_len) / 2;
-
-        // 3. Fill all three pages with spaces and copy the every segment
-        //    to their corresponding position
-        uint8_t* p = (uint8_t*)address;
-        memset(dst->buf, ' ', PAGE_W * 3);
-        memmove(dst->buf + PAGE_W * 0 + long_padding, p, long_segment_len);
-        p += long_segment_len;
-        memmove(dst->buf + PAGE_W * 1 + base_padding, p, base_segment_len);
-        p += base_segment_len;
-        memmove(dst->buf + PAGE_W * 2 + base_padding, p, base_segment_len);
-
-        dst->buf[48] = '\x00';
-    } else {
-        // Application is configured with normal address formatting, make sure
-        // that the address is moved to the beginning of our dst
-        memmove(dst->buf, address, addr_length);
-        dst->buf[addr_length] = '\x00';
-    }
+    dst->buf[addr_length] = '\x00';
 }
