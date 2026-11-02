@@ -17,6 +17,8 @@
 
 #include "dynamic_token_info.h"
 
+#include <string.h>
+
 #include "os.h"
 
 dynamic_token_info_pool_t g_dynamic_token_info;

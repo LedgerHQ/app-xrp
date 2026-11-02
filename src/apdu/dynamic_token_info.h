@@ -17,7 +17,10 @@
 
 #pragma once
 
-#include "tlv_use_case_dynamic_descriptor.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
 #include "constants.h"
 
 #define MAX_DYNAMIC_TOKEN_INFO_POOL_SIZE 2

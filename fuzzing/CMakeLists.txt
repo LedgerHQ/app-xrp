@@ -43,6 +43,8 @@ add_compile_options(${COMPILATION_FLAGS})
 add_link_options(${COMPILATION_FLAGS})
 
 add_library(xrp
+  ../src/apdu/dynamic_token_info.c
+  ../src/apdu/dynamic_token_info.h
   ../src/xrp/amount.c
   ../src/xrp/amount.h
   ../src/xrp/array.h
