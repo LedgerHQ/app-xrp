@@ -554,9 +554,11 @@ bool has_unknown_flags(uint16_t transaction_type, uint32_t value) {
         case TRANSACTION_MPTOKEN_AUTHORIZE:
             known |= MPTOKEN_AUTHORIZE_KNOWN_FLAGS;
             break;
-        // XLS-70 defines no flags for the credential types: any bit other
-        // than tfFullyCanonicalSig forces blind signing. format_flags() has
-        // no case for them, since the Flags row is hidden or blind-signed.
+        // XLS-33 defines no flags for MPTokenIssuanceDestroy, and XLS-70 none
+        // for the credential types: any bit other than tfFullyCanonicalSig
+        // forces blind signing. format_flags() has no case for them, since
+        // the Flags row is hidden or blind-signed.
+        case TRANSACTION_MPTOKEN_ISSUANCE_DESTROY:
         case TRANSACTION_CREDENTIAL_CREATE:
         case TRANSACTION_CREDENTIAL_ACCEPT:
         case TRANSACTION_CREDENTIAL_DELETE:
