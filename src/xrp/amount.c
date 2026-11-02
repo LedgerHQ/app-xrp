@@ -101,7 +101,7 @@ static int parse_fixed_point_decimal_number(char* dst, size_t max_len,
     size_t len = strlen(dst);
 
     // 5. Calculate the position of the decimal point relative to dst
-    int16_t decimal_pos = len - scale;
+    int16_t decimal_pos = (int16_t)len - scale;
 
     if (scale == 0) {
         // No decimal point needed
@@ -163,7 +163,7 @@ static int parse_decimal_number(char* dst, size_t max_len, uint8_t sign,
     size_t len = strlen(dst);
 
     // 5. Calculate the position of the decimal point relative to dst
-    int16_t decimal_pos = len + exponent;
+    int16_t decimal_pos = (int16_t)len + exponent;
 
     if (exponent >= 0) {
         // Exponent is positive, "multiply" the mantissa (decimalPos not needed)
@@ -308,7 +308,7 @@ static void format_non_standard_currency(xrp_currency_t* currency,
 
 static int format_issued_currency(uint64_t value, char* buf, size_t size) {
     uint8_t sign = (uint8_t)((value >> 62u) & 0x01u);
-    int16_t exponent = (int16_t)(((value >> 54u) & 0xFFu) - 97);
+    int16_t exponent = (int16_t)((value >> 54u) & 0xFFu) - 97;
     uint64_t mantissa = value & 0x3FFFFFFFFFFFFFu;
     size_t len = strlen(buf);
     char* p;
