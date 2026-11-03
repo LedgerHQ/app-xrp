@@ -17,6 +17,7 @@
 #include <ux.h>
 
 #include "fmt.h"
+#include "general.h"
 #include "idle_menu.h"
 #include "nbgl_use_case.h"
 #include "review_menu.h"
@@ -43,6 +44,11 @@ static void build_title(const field_t* field, field_name_t* title) {
     } else if (field->array_info.type != ARRAY_NONE) {
         snprintf(title->buf + len, sizeof(title->buf) - len, " [%d]",
                  field->array_info.index1);
+    }
+    // Tell hex apart from text in fields that can hold both
+    if (is_text_field_shown_as_hex((field_t*)field)) {
+        len = strlen(title->buf);
+        snprintf(title->buf + len, sizeof(title->buf) - len, " (hex)");
     }
 }
 

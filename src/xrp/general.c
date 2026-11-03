@@ -195,7 +195,7 @@ void hash_formatter256(field_t* field, field_value_t* dst) {
 }
 
 // Fields that can hold text. They show as text when every byte is printable
-// ASCII, else as hex with a "0x" prefix, so the user can tell them apart.
+// ASCII, else as hex with "(hex)" after the title.
 static bool is_text_field(field_t* field) {
     switch (field->id) {
         case XRP_VL_DOMAIN:
@@ -211,20 +211,20 @@ static bool is_text_field(field_t* field) {
     }
 }
 
+bool is_text_field_shown_as_hex(field_t* field) {
+    return field->data_type == STI_VL && is_text_field(field) &&
+           !is_purely_ascii(field->data.ptr, field->length, false);
+}
+
 void blob_formatter(field_t* field, field_value_t* dst) {
     bool too_long = false;
     size_t max_size = sizeof(dst->buf) - 1;
-    bool text_field = is_text_field(field);
-
-    if (text_field && is_purely_ascii(field->data.ptr, field->length, false)) {
+    if (is_text_field(field) &&
+        is_purely_ascii(field->data.ptr, field->length, false)) {
         memcpy(dst->buf, field->data.ptr, MIN(max_size, field->length));
         if (field->length > max_size) {
             too_long = true;
         }
-    } else if (text_field) {
-        memcpy(dst->buf, "0x", 2);
-        too_long = !read_hex(dst->buf + 2, max_size - 2, field->data.ptr,
-                             field->length);
     } else {
         too_long =
             !read_hex(dst->buf, max_size, field->data.ptr, field->length);

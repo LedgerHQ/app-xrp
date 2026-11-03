@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "../src/xrp/fmt.h"
+#include "../src/xrp/general.h"
 #include "../src/xrp/xrp_helpers.h"
 #include "../src/xrp/xrp_parse.h"
 #include "cx.h"
@@ -105,6 +106,11 @@ static void update_title(field_t* field, field_name_t* title) {
     } else if (field->array_info.type != ARRAY_NONE) {
         snprintf(title->buf + len, sizeof(title->buf) - len, " [%d]",
                  field->array_info.index1);
+    }
+    // Tell hex apart from text in fields that can hold both
+    if (is_text_field_shown_as_hex((field_t*)field)) {
+        len = strlen(title->buf);
+        snprintf(title->buf + len, sizeof(title->buf) - len, " (hex)");
     }
 }
 
