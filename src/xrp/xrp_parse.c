@@ -822,6 +822,16 @@ err_t parse_tx_internal(parseContext_t* context) {
             err.err = BLIND_SIGN_REQUIRED;
             return err;
         }
+        // Changing the metadata or the fee of an issuance is DynamicMPT
+        // (XLS-94), which this app does not support yet
+        if (context->transaction_type == TRANSACTION_MPTOKEN_ISSUANCE_SET &&
+            ((field->data_type == STI_VL &&
+              field->id == XRP_VL_MPTOKEN_METADATA) ||
+             (field->data_type == STI_UINT16 &&
+              field->id == XRP_UINT16_TRANSFER_FEE))) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
         if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
             get_dynamic_token_symbol(field->data.ptr + 1 + 8) == NULL) {
             err.err = BLIND_SIGN_REQUIRED;
