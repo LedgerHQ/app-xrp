@@ -814,6 +814,14 @@ err_t parse_tx_internal(parseContext_t* context) {
             err.err = BLIND_SIGN_REQUIRED;
             return err;
         }
+        // MPTokensV1 allows MPT amounts only in Payment and Clawback. In other
+        // types they belong to MPTokensV2, which this app does not support yet.
+        if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
+            context->transaction_type != TRANSACTION_PAYMENT &&
+            context->transaction_type != TRANSACTION_CLAWBACK) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
         if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
             get_dynamic_token_symbol(field->data.ptr + 1 + 8) == NULL) {
             err.err = BLIND_SIGN_REQUIRED;

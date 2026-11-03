@@ -415,7 +415,7 @@ Status words:
 
 Behavior:
 
-- The app has two descriptor slots, so a transaction with two different MPTs (for example an `OfferCreate` between two MPTs) can show both tokens. Each valid descriptor goes in a free slot. When both slots are used, the app returns `6A84`.
+- The app has two descriptor slots. With MPTokensV1, a transaction uses only one MPT. The second slot is for MPTokensV2, where a transaction can use two different MPTs. Each valid descriptor goes in a free slot. When both slots are used, the app returns `6A84`.
 - The app clears the slots when the next SIGN ends: after a signature, a rejection or an error.
 - Any other `E0` command sent after `E0 22` and before SIGN also clears the slots. The `B0` commands (for example LOAD_CERTIFICATE) are handled by the SDK and do not change it.
 - The slots are in RAM. The app loses it when it closes.
