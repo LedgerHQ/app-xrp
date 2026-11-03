@@ -27,6 +27,7 @@
 #include "get_public_key.h"
 #include "global.h"
 #include "io.h"
+#include "provide_mpt_descriptor.h"
 #include "sign_transaction.h"
 
 static unsigned char last_ins = 0;
