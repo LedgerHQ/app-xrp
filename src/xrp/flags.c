@@ -238,10 +238,12 @@ static void format_trust_set_flags(uint32_t value, field_value_t* dst) {
 #define TF_CLEAR_NO_RIPPLE 0x00040000u
 #define TF_SET_FREEZE 0x00100000u
 #define TF_CLEAR_FREEZE 0x00200000u
+#define TF_SET_DEEP_FREEZE 0x00400000u
+#define TF_CLEAR_DEEP_FREEZE 0x00800000u
 // Keep in sync with the checks below (see ACCOUNT_SET_KNOWN_FLAGS).
 #define TRUST_SET_KNOWN_FLAGS                                               \
     (TF_SETF_AUTH | TF_SET_NO_RIPPLE | TF_CLEAR_NO_RIPPLE | TF_SET_FREEZE | \
-     TF_CLEAR_FREEZE)
+     TF_CLEAR_FREEZE | TF_SET_DEEP_FREEZE | TF_CLEAR_DEEP_FREEZE)
 
     size_t offset = 0;
     if (HAS_FLAG(value, TF_SETF_AUTH)) {
@@ -261,7 +263,15 @@ static void format_trust_set_flags(uint32_t value, field_value_t* dst) {
     }
 
     if (HAS_FLAG(value, TF_CLEAR_FREEZE)) {
-        append_item(dst, offset, "Clear Freeze");
+        offset = append_item(dst, offset, "Clear Freeze");
+    }
+
+    if (HAS_FLAG(value, TF_SET_DEEP_FREEZE)) {
+        offset = append_item(dst, offset, "Set Deep Freeze");
+    }
+
+    if (HAS_FLAG(value, TF_CLEAR_DEEP_FREEZE)) {
+        append_item(dst, offset, "Clear Deep Freeze");
     }
 }
 
