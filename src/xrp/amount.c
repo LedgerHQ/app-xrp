@@ -410,8 +410,8 @@ void amount_formatter(field_t* field, field_value_t* dst) {
         if (error) {
             // No descriptor: show the raw value in base units
             strncpy(dst->buf, "??? ", sizeof(dst->buf));
-            error = format_mpt_value(value, 0, dst->buf + 4,
-                                     sizeof(dst->buf) - 4);
+            error =
+                format_mpt_value(value, 0, dst->buf + 4, sizeof(dst->buf) - 4);
         } else {
             // Format the MPT amount value (first 64 bits of the MPT amount),
             // use the asset scale from the MPT descriptor's data.

@@ -19,8 +19,10 @@
 #include "fmt.h"
 #include "general.h"
 #include "idle_menu.h"
+#include "intent.h"
 #include "nbgl_use_case.h"
 #include "review_menu.h"
+#include "sign_transaction.h"
 #include "ui.h"
 
 #define MAX_FIELDS_PER_PAGE 8
@@ -32,6 +34,10 @@ static nbgl_contentTagValue_t pair;
 static nbgl_contentTagValueList_t pairList;
 static parseResult_t* transaction;
 static resultAction_t approval_menu_callback;
+
+// "Review transaction to " + intent, and "Sign transaction to " + intent + "?"
+static char review_title[MAX_INTENT_LEN + 24];
+static char finish_title[MAX_INTENT_LEN + 24];
 
 static void build_title(const field_t* field, field_name_t* title) {
     const char* name = resolve_field_name((field_t*)field);
@@ -50,6 +56,22 @@ static void build_title(const field_t* field, field_name_t* title) {
         len = strlen(title->buf);
         snprintf(title->buf + len, sizeof(title->buf) - len, " (hex)");
     }
+}
+
+// Builds the first and last screen titles with what the transaction does
+static void build_review_titles(void) {
+    char intent[MAX_INTENT_LEN];
+    get_transaction_intent(&parse_context, intent, sizeof(intent));
+
+    if (intent[0] == '\0') {
+        snprintf(review_title, sizeof(review_title), "Review transaction");
+        snprintf(finish_title, sizeof(finish_title), "Sign transaction?");
+        return;
+    }
+    snprintf(review_title, sizeof(review_title), "Review transaction to %s",
+             intent);
+    snprintf(finish_title, sizeof(finish_title), "Sign transaction to %s?",
+             intent);
 }
 
 // function called by NBGL to get the pair indexed by "index"
@@ -114,7 +136,7 @@ void display_review_menu(parseResult_t* transaction_param,
     pairList.callback = getPair;
     pairList.startIndex = 0;
 
+    build_review_titles();
     nbgl_useCaseReview(TYPE_TRANSACTION, &pairList, &ICON_APP_HOME,
-                       "Review transaction", NULL, "Sign transaction?",
-                       reviewChoice);
+                       review_title, NULL, finish_title, reviewChoice);
 }
