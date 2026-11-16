@@ -29,7 +29,7 @@
 #define TF_MPT_UNAUTHORIZE 0x00000001u
 
 // Intent of the transaction types that need no field to decide it
-static const char *get_fixed_intent(uint16_t transaction_type) {
+static const char* get_fixed_intent(uint16_t transaction_type) {
     switch (transaction_type) {
         case TRANSACTION_ACCOUNT_SET:
             return "update an account";
@@ -111,11 +111,11 @@ static const char *get_fixed_intent(uint16_t transaction_type) {
 }
 
 // Returns the top-level field with this type and ID, or NULL
-static const field_t *find_top_level_field(const parseContext_t *context,
+static const field_t* find_top_level_field(const parseContext_t* context,
                                            uint8_t data_type,
                                            uint8_t field_id) {
     for (uint8_t i = 0; i < context->result.num_fields; i++) {
-        const field_t *field = &context->result.fields[i];
+        const field_t* field = &context->result.fields[i];
         if (field->data_type == data_type && field->id == field_id &&
             field->object_depth == 0) {
             return field;
@@ -125,10 +125,9 @@ static const field_t *find_top_level_field(const parseContext_t *context,
 }
 
 // "send XRP", "send <ticker>" if a descriptor names the MPT, else "send tokens"
-static void get_payment_intent(const parseContext_t *context,
-                               char *intent,
+static void get_payment_intent(const parseContext_t* context, char* intent,
                                size_t intent_size) {
-    const field_t *amount =
+    const field_t* amount =
         find_top_level_field(context, STI_AMOUNT, XRP_UINT64_AMOUNT);
 
     if (amount != NULL && amount->length == XRP_AMOUNT_LEN) {
@@ -138,8 +137,8 @@ static void get_payment_intent(const parseContext_t *context,
 
     if (amount != NULL && amount->length == MPT_AMOUNT_LEN) {
         // The issuance ID follows the 1-byte MPT indicator and the 8-byte value
-        const uint8_t *issuance_id = amount->data.ptr + 9;
-        const char *ticker = get_dynamic_token_symbol(issuance_id);
+        const uint8_t* issuance_id = amount->data.ptr + 9;
+        const char* ticker = get_dynamic_token_symbol(issuance_id);
         if (ticker != NULL) {
             snprintf(intent, intent_size, "send %s", ticker);
             return;
@@ -151,10 +150,10 @@ static void get_payment_intent(const parseContext_t *context,
 
 // The holder opts in or out. The issuer, who sets the Holder field,
 // authorizes or revokes a holder.
-static const char *get_mpt_authorize_intent(const parseContext_t *context) {
-    const field_t *holder =
+static const char* get_mpt_authorize_intent(const parseContext_t* context) {
+    const field_t* holder =
         find_top_level_field(context, STI_ACCOUNT, XRP_ACCOUNT_MPTOKEN_HOLDER);
-    const field_t *flags =
+    const field_t* flags =
         find_top_level_field(context, STI_UINT32, XRP_UINT32_FLAGS);
 
     bool is_sent_by_issuer = holder != NULL;
@@ -167,8 +166,7 @@ static const char *get_mpt_authorize_intent(const parseContext_t *context) {
     return is_unauthorize ? "opt out of a token" : "opt in to a token";
 }
 
-void get_transaction_intent(const parseContext_t *context,
-                            char *intent,
+void get_transaction_intent(const parseContext_t* context, char* intent,
                             size_t intent_size) {
     switch (context->transaction_type) {
         case TRANSACTION_PAYMENT:

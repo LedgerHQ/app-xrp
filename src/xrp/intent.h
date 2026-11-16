@@ -27,8 +27,6 @@
 
 // Writes what the transaction does, for example "send XRP", into intent.
 // Writes an empty string if the transaction type has no intent.
-void get_transaction_intent(const parseContext_t *context,
-                            char *intent,
-                            size_t intent_size);
+void get_transaction_intent(const parseContext_t *context, char *intent, size_t intent_size);
 
 #endif  // LEDGER_APP_XRP_INTENT_H
