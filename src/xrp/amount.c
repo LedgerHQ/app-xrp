@@ -407,7 +407,12 @@ void amount_formatter(field_t* field, field_value_t* dst) {
         uint8_t* issuance_id = &field->data.ptr[offset];
         // Add the ticker for the MPT issuance ID before formatting the amount
         error = format_mpt_issuer(issuance_id, dst->buf, sizeof(dst->buf));
-        if (!error) {
+        if (error) {
+            // No descriptor: show the raw value in base units
+            strncpy(dst->buf, "??? ", sizeof(dst->buf));
+            error = format_mpt_value(value, 0, dst->buf + 4,
+                                     sizeof(dst->buf) - 4);
+        } else {
             // Format the MPT amount value (first 64 bits of the MPT amount),
             // use the asset scale from the MPT descriptor's data.
             error = format_mpt_amount(issuance_id, value, dst->buf,

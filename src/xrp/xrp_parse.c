@@ -303,15 +303,24 @@ err_t read_amount(parseContext_t* context, field_t* field) {
                 return err;
             }
 
-            // Add issuer field from MPT amount
-            field_t* issuer;
-            CHECK(append_new_field(context, &issuer));
-            issuer->data_type = STI_ACCOUNT;
-            issuer->id = XRP_ACCOUNT_ISSUER;
-            // Offset is 13 bytes : 1 byte MPT indicator + 8 bytes for amount +
-            // 4 bytes for sequence (inside the issuance ID)
-            issuer->data.account = (xrp_account_t*)(field->data.ptr + 13);
-            issuer->length = XRP_ACCOUNT_SIZE;
+            // The issuance ID sits after the 1-byte MPT indicator and the
+            // 8-byte value. It is the 4-byte sequence + the issuer account.
+            uint8_t* issuance_id = field->data.ptr + 9;
+            field_t* token_field;
+            CHECK(append_new_field(context, &token_field));
+            if (get_dynamic_token_symbol(issuance_id) != NULL) {
+                // A descriptor names the token: show who issued it
+                token_field->data_type = STI_ACCOUNT;
+                token_field->id = XRP_ACCOUNT_ISSUER;
+                token_field->data.account = (xrp_account_t*)(issuance_id + 4);
+                token_field->length = XRP_ACCOUNT_SIZE;
+            } else {
+                // No descriptor: show the full ID so the user can check it
+                token_field->data_type = STI_HASH192;
+                token_field->id = XRP_HASH192_MPTOKEN_ISSUANCE_ID;
+                token_field->data.hash192 = (hash192_t*)issuance_id;
+                token_field->length = sizeof(hash192_t);
+            }
         }
     } else {
         CHECK(read_fixed_size_field(context, field, ISSUED_CURRENCY_LEN));
