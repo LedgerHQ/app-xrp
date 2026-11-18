@@ -28,6 +28,16 @@
 // MPTokenAuthorize flag: the holder opts out, or the issuer revokes a holder
 #define TF_MPT_UNAUTHORIZE 0x00000001u
 
+// TrustSet flags
+#define TF_SETF_AUTH 0x00010000u
+#define TF_SET_FREEZE 0x00100000u
+#define TF_CLEAR_FREEZE 0x00200000u
+#define TF_SET_DEEP_FREEZE 0x00400000u
+#define TF_CLEAR_DEEP_FREEZE 0x00800000u
+
+// An issued currency amount of zero starts with these 8 bytes
+static const uint8_t IOU_ZERO_VALUE[8] = {0x80, 0, 0, 0, 0, 0, 0, 0};
+
 // Intent of the transaction types that need no field to decide it
 static const char* get_fixed_intent(uint16_t transaction_type) {
     switch (transaction_type) {
@@ -39,8 +49,6 @@ static const char* get_fixed_intent(uint16_t transaction_type) {
             return "set a regular key";
         case TRANSACTION_SIGNER_LIST_SET:
             return "set a signer list";
-        case TRANSACTION_TRUST_SET:
-            return "set a trust line";
         case TRANSACTION_OFFER_CREATE:
             return "create an offer";
         case TRANSACTION_OFFER_CANCEL:
@@ -166,11 +174,59 @@ static const char* get_mpt_authorize_intent(const parseContext_t* context) {
     return is_unauthorize ? "remove a token" : "add a token";
 }
 
+// True if the top-level UInt32 field is missing or 0
+static bool is_missing_or_zero(const parseContext_t* context,
+                               uint8_t field_id) {
+    const field_t* field = find_top_level_field(context, STI_UINT32, field_id);
+    return field == NULL || field->data.u32 == 0;
+}
+
+// The issuer actions (freeze, unfreeze, authorize) come first. Otherwise a
+// limit of 0 with default quality removes the token, and a limit above 0 adds
+// it.
+static const char* get_trust_set_intent(const parseContext_t* context) {
+    const field_t* flags_field =
+        find_top_level_field(context, STI_UINT32, XRP_UINT32_FLAGS);
+    const field_t* limit =
+        find_top_level_field(context, STI_AMOUNT, XRP_UINT64_LIMIT_AMOUNT);
+    uint32_t flags = flags_field != NULL ? flags_field->data.u32 : 0;
+
+    if ((flags & (TF_SET_FREEZE | TF_SET_DEEP_FREEZE)) != 0) {
+        return "freeze a trust line";
+    }
+    if ((flags & (TF_CLEAR_FREEZE | TF_CLEAR_DEEP_FREEZE)) != 0) {
+        return "unfreeze a trust line";
+    }
+    if ((flags & TF_SETF_AUTH) != 0) {
+        return "authorize a holder";
+    }
+    if (limit == NULL || limit->length != ISSUED_CURRENCY_LEN) {
+        return "set a trust line";
+    }
+
+    bool is_limit_zero =
+        memcmp(limit->data.ptr, IOU_ZERO_VALUE, sizeof(IOU_ZERO_VALUE)) == 0;
+    bool has_default_quality =
+        is_missing_or_zero(context, XRP_UINT32_QUALITY_IN) &&
+        is_missing_or_zero(context, XRP_UINT32_QUALITY_OUT);
+
+    if (!is_limit_zero) {
+        return "add a token";
+    }
+    if (has_default_quality) {
+        return "remove a token";
+    }
+    return "set a trust line";
+}
+
 void get_transaction_intent(const parseContext_t* context, char* intent,
                             size_t intent_size) {
     switch (context->transaction_type) {
         case TRANSACTION_PAYMENT:
             get_payment_intent(context, intent, intent_size);
+            break;
+        case TRANSACTION_TRUST_SET:
+            snprintf(intent, intent_size, "%s", get_trust_set_intent(context));
             break;
         case TRANSACTION_MPTOKEN_AUTHORIZE:
             snprintf(intent, intent_size, "%s",
