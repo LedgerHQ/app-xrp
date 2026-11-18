@@ -75,8 +75,6 @@ static const char* get_fixed_intent(uint16_t transaction_type) {
             return "create tickets";
         case TRANSACTION_TICKET_CANCEL:
             return "cancel a ticket";
-        case TRANSACTION_DEPOSIT_PREAUTH:
-            return "allow deposits";
         case TRANSACTION_NFTOKEN_MINT:
             return "mint an NFT";
         case TRANSACTION_NFTOKEN_BURN:
@@ -219,6 +217,16 @@ static const char* get_trust_set_intent(const parseContext_t* context) {
     return "set a trust line";
 }
 
+// Unauthorize and UnauthorizeCredentials remove the deposit permission
+static const char* get_deposit_preauth_intent(const parseContext_t* context) {
+    bool is_unauthorize =
+        find_top_level_field(context, STI_ACCOUNT, XRP_ACCOUNT_UNAUTHORIZE) !=
+            NULL ||
+        find_top_level_field(context, STI_ARRAY,
+                             XRP_STARRAY_UNAUTHORIZE_CREDS) != NULL;
+    return is_unauthorize ? "disallow deposits" : "allow deposits";
+}
+
 void get_transaction_intent(const parseContext_t* context, char* intent,
                             size_t intent_size) {
     switch (context->transaction_type) {
@@ -227,6 +235,10 @@ void get_transaction_intent(const parseContext_t* context, char* intent,
             break;
         case TRANSACTION_TRUST_SET:
             snprintf(intent, intent_size, "%s", get_trust_set_intent(context));
+            break;
+        case TRANSACTION_DEPOSIT_PREAUTH:
+            snprintf(intent, intent_size, "%s",
+                     get_deposit_preauth_intent(context));
             break;
         case TRANSACTION_MPTOKEN_AUTHORIZE:
             snprintf(intent, intent_size, "%s",
