@@ -19,7 +19,7 @@ from ragger.navigator import Navigator, NavIns, NavInsID
 from ragger.navigator.navigation_scenario import NavigateWithScenario
 
 from .utils import DEFAULT_BIP32_PATH, DEFAULT_PATH, format_tlv, verify_ecdsa_secp256k1, verify_version
-from .xrp import Errors, XRPClient
+from .xrp import Errors, Ins, XRPClient
 
 
 def test_app_configuration(backend: BackendInterface, navigator: Navigator, default_screenshot_path: Path):
@@ -466,14 +466,17 @@ def test_provide_mpt_descriptor_pool_full(backend: BackendInterface, navigator: 
     xrp.get_configuration()
 
 
+@pytest.mark.parametrize("interruption", ["other-command", "truncated-sign"])
 def test_mpt_descriptor_dropped_by_other_command(
     backend: BackendInterface,
     device: Device,
     navigator: Navigator,
     scenario_navigator: NavigateWithScenario,
+    interruption: str,
 ):
     """The app keeps a descriptor only for the SIGN command right after it. With
-    another command in between, the MPT Payment must go to blind signing."""
+    another command or a truncated SIGN in between, the MPT Payment must go to
+    blind signing."""
     if backend.device.is_nano:
         pytest.skip("This feature does not exist on Nano devices")
     xrp = XRPClient(backend, navigator)
@@ -488,7 +491,14 @@ def test_mpt_descriptor_dropped_by_other_command(
     xrp.provide_mpt_descriptor(
         ticker="TST", scale=2, issuance_id=bytes.fromhex("0631381B71048C4D35D2044917EE3C26F60E6CA8FC954A71")
     )
-    xrp.get_configuration()
+    if interruption == "other-command":
+        xrp.get_configuration()
+    else:
+        # Lc is 5 but only 1 data byte follows
+        backend.raise_policy = RaisePolicy.RAISE_NOTHING
+        reply = backend.exchange_raw(bytes([XRPClient.CLA, Ins.SIGN, 0x00, 0x00, 0x05, 0x00]))
+        backend.raise_policy = RaisePolicy.RAISE_ALL_BUT_0x9000
+        assert reply.status != Errors.SW_SUCCESS
 
     # The screens are the same as for the vector without a descriptor
     with xrp.sign(DEFAULT_BIP32_PATH + tx):

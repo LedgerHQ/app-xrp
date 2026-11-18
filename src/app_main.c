@@ -59,7 +59,7 @@ void app_main() {
         command_t cmd;
         if (!apdu_parser(&cmd, G_io_apdu_buffer, (size_t)rx_len) ||
             (size_t)rx_len < OFFSET_CDATA) {
-            reset_transaction_context();
+            reset_apdu_context();
             io_send_sw(SWO_WRONG_DATA_LENGTH);
             continue;
         }

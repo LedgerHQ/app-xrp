@@ -32,6 +32,12 @@
 
 static unsigned char last_ins = 0;
 
+void reset_apdu_context(void) {
+    reset_transaction_context();
+    reset_dynamic_token_info();
+    last_ins = 0;
+}
+
 int handle_apdu(void) {
     if (G_io_apdu_buffer[OFFSET_CLA] != CLA) {
         return io_send_sw(SWO_INVALID_CLA);
