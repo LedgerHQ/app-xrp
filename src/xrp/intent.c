@@ -148,8 +148,8 @@ static void get_payment_intent(const parseContext_t* context, char* intent,
     snprintf(intent, intent_size, "send tokens");
 }
 
-// The holder opts in or out. The issuer, who sets the Holder field,
-// authorizes or revokes a holder.
+// The holder adds or removes the token. The issuer, who sets the Holder
+// field, authorizes or revokes a holder.
 static const char* get_mpt_authorize_intent(const parseContext_t* context) {
     const field_t* holder =
         find_top_level_field(context, STI_ACCOUNT, XRP_ACCOUNT_MPTOKEN_HOLDER);
@@ -163,7 +163,7 @@ static const char* get_mpt_authorize_intent(const parseContext_t* context) {
     if (is_sent_by_issuer) {
         return is_unauthorize ? "revoke a holder" : "authorize a holder";
     }
-    return is_unauthorize ? "opt out of a token" : "opt in to a token";
+    return is_unauthorize ? "remove a token" : "add a token";
 }
 
 void get_transaction_intent(const parseContext_t* context, char* intent,
