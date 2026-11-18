@@ -3,7 +3,7 @@ Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Flags; Partial Payment, Limit Quality
 Amount; XRP 200
 Fee; XRP 0.000015
-Send Max; USD 123.56
+Max debit; USD 123.56
 Issuer; rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B
 Deliver Min; USD 123.45
 Issuer; rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B

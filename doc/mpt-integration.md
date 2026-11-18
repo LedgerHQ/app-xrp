@@ -112,7 +112,7 @@ An MPT Payment has the common fields (4.2) plus these fields. The other Payment 
 | `Flags` | UInt32 (2) | 2 | No | Flags: `Partial Payment` | With an MPT amount and MPTokensV1, rippled accepts only `0x00020000` (tfPartialPayment) and the universal flags (`0x80000000`, `0x40000000`). The app accepts all the Payment flags, as today. |
 | `DomainID` | Hash256 (5) | 34 | No | Whole transaction: blind signing | Out of scope (Permissioned Domains). |
 | `Amount` | Amount (6) | 1 | Yes | Amount: `USDX 12.34`<br>Issuer: `rTooLkitCksh5mQa67eaa2JaWHDBnHkpy` | MPT amount (33 bytes). The issuer is the last 20 bytes of the issuance ID. |
-| `SendMax` | Amount (6) | 9 | No | Send Max: `USDX 13` | Must match a stored descriptor, else blind signing. With MPTokensV1, rippled requires the same issuance ID as `Amount`. |
+| `SendMax` | Amount (6) | 9 | No | Max debit: `USDX 13` | Must match a stored descriptor, else blind signing. With MPTokensV1, rippled requires the same issuance ID as `Amount`. |
 | `DeliverMin` | Amount (6) | 10 | No | Deliver Min: `USDX 12` | Only with the partial-payment flag. Same issuance ID as `Amount`, else blind signing. |
 | `Destination` | AccountID (8) | 3 | Yes | Destination: `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh` | |
 | `Paths` | PathSet (18) | 1 | No | Not displayed | Hidden, as for IOU payments. With MPTokensV1, rippled refuses `Paths` with an MPT amount. |

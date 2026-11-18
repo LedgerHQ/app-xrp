@@ -174,7 +174,7 @@ const char* resolve_field_name(field_t* field) {
             case 8:
                 return "Fee";
             case 9:
-                return "Send Max";
+                return "Max debit";
             case 10:
                 return "Deliver Min";
             case 11:

@@ -2,6 +2,6 @@ Transaction Type; Payment
 Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Amount; XRP 200
 Fee; XRP 0.000015
-Send Max; USD 123.45
+Max debit; USD 123.45
 Issuer; rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B
 Destination; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
