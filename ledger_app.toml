@@ -12,7 +12,8 @@ directory = "./tests/standalone/"
 [pytest.swap]
 directory = "./tests/swap/"
 [pytest.swap.dependencies]
+# Pinned commits, keep them in sync with tests/swap/_helper_tool.py
 testing_with_latest = [
-    { url = "https://github.com/LedgerHQ/app-exchange-dev", ref = "develop", use_case = "dbg_use_test_keys" },
-    { url = "https://github.com/LedgerHQ/app-ethereum-dev", ref = "develop", use_case = "use_test_keys" },
+    { url = "https://github.com/LedgerHQ/app-exchange-dev", ref = "689a3d911792caa2431235191b7a8e5e4fd83d14", use_case = "dbg_use_test_keys" },
+    { url = "https://github.com/LedgerHQ/app-ethereum-dev", ref = "e3f3b19cf7cb64343f1c0ec8db7e00e2903523e7", use_case = "use_test_keys" },
 ]
