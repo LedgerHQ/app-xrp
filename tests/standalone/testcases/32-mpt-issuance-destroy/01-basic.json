@@ -1,0 +1,10 @@
+{
+  "Account": "OWN_ADDR",
+  "Fee": "12",
+  "Flags": 0,
+  "LastLedgerSequence": 107631165,
+  "MPTokenIssuanceID": "0631381671048C4D35D2044917EE3C26F60E6CA8FC954A71",
+  "Sequence": 103888920,
+  "SigningPubKey": "OWN_PUBKEY",
+  "TransactionType": "MPTokenIssuanceDestroy"
+}

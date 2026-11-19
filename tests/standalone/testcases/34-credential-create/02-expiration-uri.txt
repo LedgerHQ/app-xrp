@@ -1,0 +1,7 @@
+Transaction Type; Credential Create
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Expiration; 2028-07-08 16:00:00 UTC
+Fee; XRP 0.00001
+URI; https://example.com/kyc
+Credential Type; agent_identity_v1
+Subject; rh391WGJCzsX1qKwaZ3ogHgJf735JLp6B7

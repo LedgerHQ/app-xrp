@@ -41,8 +41,14 @@ void format_field(field_t* field, field_value_t* dst) {
         case STI_UINT32:
             uint32_formatter(field, dst);
             break;
+        case STI_UINT64:
+            uint64_formatter(field, dst);
+            break;
         case STI_HASH128:
             hash_formatter128(field, dst);
+            break;
+        case STI_HASH192:
+            hash_formatter192(field, dst);
             break;
         case STI_HASH256:
             hash_formatter256(field, dst);
@@ -56,6 +62,10 @@ void format_field(field_t* field, field_value_t* dst) {
         case STI_VECTOR256:
             vector_formatter256(field, dst);
             break;
+        case STI_ARRAY:
+            // Only visible arrays reach this point: show their entry count
+            uint8_formatter(field, dst);
+            break;
         case STI_ACCOUNT:
             account_formatter(field, dst);
             break;
@@ -64,6 +74,9 @@ void format_field(field_t* field, field_value_t* dst) {
             break;
         case STI_ISSUE:
             currency_formatter(field, dst);
+            break;
+        case STI_MPT_TOKEN:
+            mpt_token_formatter(field, dst);
             break;
         default:
             strncpy(dst->buf, "[Not implemented]", sizeof(dst->buf));

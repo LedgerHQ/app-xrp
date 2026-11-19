@@ -1,4 +1,4 @@
 Transaction Type; Preauth. Deposit
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Fee; XRP 0.00001
-Authorize;   rEhxGqkqPPSx    Q3P25J66ft5     TwpzV14k2de   
+Authorize; rEhxGqkqPPSxQ3P25J66ft5TwpzV14k2de

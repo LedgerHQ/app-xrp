@@ -22,6 +22,8 @@
 #include <string.h>
 
 #include "ascii_strings.h"
+#include "constants.h"
+#include "dynamic_token_info.h"
 #include "fields.h"
 #include "fmt.h"
 #include "limitations.h"
@@ -33,6 +35,11 @@
 #define EXP_MAX 80
 #define MANTISSA_MIN 1000000000000000
 #define MANTISSA_MAX 9999999999999999
+// XLS-33 limits MPT amounts to 2^63 - 1 (19 digits)
+#define MAX_MPT_VALUE 0x7FFFFFFFFFFFFFFFu
+// Longest MPT amount string: "0." + 19 digits + NUL
+// (e.g. value 1 with scale 19 gives "0.0000000000000000001")
+#define MAX_MPT_AMOUNT_LENGTH 22
 
 static void normalize(uint64_t* mantissa_param, int16_t* exponent_param) {
     while (*mantissa_param > 0 && *mantissa_param % 10 == 0) {
@@ -61,6 +68,57 @@ static int print_uint64_t(char* dst, uint16_t len, uint64_t value) {
     }
 
     dst[i] = '\x00';
+
+    return 0;
+}
+
+static int parse_fixed_point_decimal_number(char* dst, size_t max_len,
+                                            uint64_t value, uint8_t scale) {
+    if (max_len < MAX_MPT_AMOUNT_LENGTH) {
+        return -1;
+    }
+
+    // 0. Abort early if number matches special case for zero
+    if (value == 0) {
+        dst[0] = '0';
+        return 0;
+    }
+
+    if (scale > MAX_MPT_SCALE) {
+        return -1;
+    }
+
+    if (value > MAX_MPT_VALUE) {
+        return -1;
+    }
+
+    // 3. Print the entire integer value to our buffer
+    if (print_uint64_t(dst, max_len, value) != 0) {
+        return -1;
+    }
+
+    // 4. Store the length of our integer value
+    size_t len = strlen(dst);
+
+    // 5. Calculate the position of the decimal point relative to dst
+    int16_t decimal_pos = (int16_t)len - scale;
+
+    if (scale == 0) {
+        // No decimal point needed
+    } else if (decimal_pos > 0) {
+        // Number of characters to move to make room for the decimal point
+        // (accounting for null terminator)
+        uint8_t n = len - decimal_pos + 1;
+        // Decimal position is within our bounds, make room for it and add it
+        memmove(dst + decimal_pos + 1, dst + decimal_pos, n);
+        dst[decimal_pos] = '.';
+    } else {
+        // Decimal position is outside our bounds, move the mantissa to make
+        // sure that the decimal point can fit within the new bounds
+        memmove(dst - decimal_pos + 2, dst, len);
+        memset(dst, '0', -decimal_pos + 2);
+        dst[1] = '.';
+    }
 
     return 0;
 }
@@ -105,7 +163,7 @@ static int parse_decimal_number(char* dst, size_t max_len, uint8_t sign,
     size_t len = strlen(dst);
 
     // 5. Calculate the position of the decimal point relative to dst
-    int16_t decimal_pos = len + exponent;
+    int16_t decimal_pos = (int16_t)len + exponent;
 
     if (exponent >= 0) {
         // Exponent is positive, "multiply" the mantissa (decimalPos not needed)
@@ -250,7 +308,7 @@ static void format_non_standard_currency(xrp_currency_t* currency,
 
 static int format_issued_currency(uint64_t value, char* buf, size_t size) {
     uint8_t sign = (uint8_t)((value >> 62u) & 0x01u);
-    int16_t exponent = (int16_t)(((value >> 54u) & 0xFFu) - 97);
+    int16_t exponent = (int16_t)((value >> 54u) & 0xFFu) - 97;
     uint64_t mantissa = value & 0x3FFFFFFFFFFFFFu;
     size_t len = strlen(buf);
     char* p;
@@ -278,16 +336,88 @@ static int format_issued_currency(uint64_t value, char* buf, size_t size) {
     return parse_decimal_number(p, size, sign, exponent, mantissa);
 }
 
+int format_mpt_value(uint64_t value, uint8_t scale, char* buf, size_t size) {
+    memset(buf, 0, size);
+    return parse_fixed_point_decimal_number(buf, size, value, scale);
+}
+
+static int format_mpt_issuer(uint8_t* issuance_id, char* buf, size_t size) {
+    const char* p = get_dynamic_token_symbol(issuance_id);
+
+    if (p == NULL) {
+        return -1;
+    }
+
+    strncpy(buf, p, size);
+    return 0;
+}
+
+static int format_mpt_amount(uint8_t* issuance_id, uint64_t value, char* buf,
+                             size_t size) {
+    // Get the asset scale from the MPT descriptor's data for proper formatting
+    // of the amount
+    int asset_scale = get_dynamic_token_scale(issuance_id);
+
+    if (asset_scale < 0) {
+        // Invalid asset scale, cannot format the amount
+        return -1;
+    }
+
+    size_t len = strlen(buf);
+    char* p;
+
+    p = buf + len;
+    size -= len;
+
+    if (size == 0) {
+        // Output buffer must have room for at least one character
+        return -1;
+    }
+
+    if (len > 0) {
+        // Only add space if a currency was printed
+        *p++ = ' ';
+        size--;
+    }
+
+    return parse_fixed_point_decimal_number(p, size, value, asset_scale);
+}
+
 void amount_formatter(field_t* field, field_value_t* dst) {
-    uint64_t value = read_unsigned64(field->data.ptr);
+    uint64_t value = 0;
+    if (field->length == MPT_AMOUNT_LEN) {
+        // Value sits after the 1-byte MPT indicator in the field data
+        value = read_unsigned64(&field->data.ptr[1]);
+    } else {
+        value = read_unsigned64(field->data.ptr);
+    }
     int error;
 
     if (field->length == XRP_AMOUNT_LEN) {
+        // Format the XRP amount
         error = format_xrp(value, dst);
     } else if (field->length == ISSUED_CURRENCY_LEN) {
+        // Format the standard currency code to a readable ticker
         xrp_currency_t* currency = (xrp_currency_t*)&field->data.ptr[8];
         format_standard_currency(currency, dst->buf, sizeof(dst->buf));
+        // Format the issued currency amount
         error = format_issued_currency(value, dst->buf, sizeof(dst->buf));
+    } else if (field->length == MPT_AMOUNT_LEN) {
+        uint8_t offset = 1 + 8;  // 1 byte MPT indicator + 8 bytes quantity
+        uint8_t* issuance_id = &field->data.ptr[offset];
+        // Add the ticker for the MPT issuance ID before formatting the amount
+        error = format_mpt_issuer(issuance_id, dst->buf, sizeof(dst->buf));
+        if (error) {
+            // No descriptor: show the raw value in base units
+            strncpy(dst->buf, "??? ", sizeof(dst->buf));
+            error =
+                format_mpt_value(value, 0, dst->buf + 4, sizeof(dst->buf) - 4);
+        } else {
+            // Format the MPT amount value (first 64 bits of the MPT amount),
+            // use the asset scale from the MPT descriptor's data.
+            error = format_mpt_amount(issuance_id, value, dst->buf,
+                                      sizeof(dst->buf));
+        }
     } else {
         error = 1;
     }
@@ -295,6 +425,10 @@ void amount_formatter(field_t* field, field_value_t* dst) {
     if (error) {
         strncpy(dst->buf, "Invalid amount!", sizeof(dst->buf));
     }
+}
+
+void mpt_token_formatter(field_t* field, field_value_t* dst) {
+    strncpy(dst->buf, (const char*)field->data.ptr, sizeof(dst->buf) - 1);
 }
 
 void currency_formatter(field_t* field, field_value_t* dst) {

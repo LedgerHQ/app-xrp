@@ -8,6 +8,16 @@ cmake -S . -B build -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug \
             -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=On \
             -DBOLOS_SDK="${BOLOS_SDK}"
 
+# Use every functional test vector as a seed too, so the corpus always
+# includes the latest transaction types and edge cases.
+for raw in ../tests/standalone/testcases/*/*.raw; do
+    group=$(basename "$(dirname "${raw}")")
+    cp "${raw}" "corpus/fuzz_tx/${group}__$(basename "${raw}")"
+done
+
+# libFuzzer loads <fuzzer>.dict next to the fuzzer binary
+cp fuzz_tx.dict "${OUT}"
+
 # Package per-fuzzer seed corpora as <fuzzer>_seed_corpus.zip in $OUT.
 # Each subdirectory of corpus/ is treated as one fuzzer's seed set, matching
 # the libFuzzer convention used by ClusterFuzzLite.

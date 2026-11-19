@@ -28,8 +28,8 @@ include $(BOLOS_SDK)/Makefile.target
 APPNAME = XRP
 
 APPVERSION_M=2
-APPVERSION_N=8
-APPVERSION_P=2
+APPVERSION_N=9
+APPVERSION_P=0
 APPVERSION=$(APPVERSION_M).$(APPVERSION_N).$(APPVERSION_P)
 
 # Application source files
@@ -39,7 +39,6 @@ INCLUDES_PATH += ${BOLOS_SDK}/lib_standard_app
 
 # Application icons following guidelines:
 # https://developers.ledger.com/docs/embedded-app/design-requirements/#device-icon
-ICON_NANOS = img/nanos_app_xrp.gif
 ICON_NANOX = img/nanox_app_xrp.gif
 ICON_NANOSP = img/nanox_app_xrp.gif
 ICON_STAX = img/stax_app_xrp.gif
@@ -92,6 +91,11 @@ ENABLE_NBGL_FOR_NANO_DEVICES = 1
 ########################################
 ENABLE_SWAP = 1
 
+########################################
+#          TLV & PKI features          #
+########################################
+ENABLE_TLV_LIBRARY = 1
+ENABLE_PKI_LIBRARY = 1
 
 ########################################
 #         NBGL custom features         #

@@ -20,18 +20,17 @@
 
 #include <string.h>
 
+#include "amount.h"
 #include "ascii_strings.h"
 #include "flags.h"
 #include "fmt.h"
 #include "limitations.h"
 #include "percentage.h"
 #include "readers.h"
+#include "sign_transaction.h"
 #include "time.h"
 #include "transaction_types.h"
 #include "xrp_helpers.h"
-
-#define PAGE_W 16
-#define ADDR_DST_OFFSET (PAGE_W * 3 + 2)
 
 void uint8_formatter(field_t* field, field_value_t* dst) {
     snprintf(dst->buf, sizeof(dst->buf), "%u", field->data.u8);
@@ -105,6 +104,20 @@ static const char* resolve_transaction_name(uint16_t value) {
             return "AMM Bid";
         case TRANSACTION_AMM_DELETE:
             return "AMM Delete";
+        case TRANSACTION_MPTOKEN_ISSUANCE_CREATE:
+            return "MPToken Issuance Create";
+        case TRANSACTION_MPTOKEN_ISSUANCE_DESTROY:
+            return "MPToken Issuance Destroy";
+        case TRANSACTION_MPTOKEN_ISSUANCE_SET:
+            return "MPToken Issuance Set";
+        case TRANSACTION_MPTOKEN_AUTHORIZE:
+            return "MPToken Authorize";
+        case TRANSACTION_CREDENTIAL_CREATE:
+            return "Credential Create";
+        case TRANSACTION_CREDENTIAL_ACCEPT:
+            return "Credential Accept";
+        case TRANSACTION_CREDENTIAL_DELETE:
+            return "Credential Delete";
         default:
             return "Unknown";
     }
@@ -116,9 +129,39 @@ void uint16_formatter(field_t* field, field_value_t* dst) {
     if (is_transaction_type_field(field)) {
         const char* name = resolve_transaction_name(value);
         strncpy(dst->buf, name, sizeof(dst->buf));
+    } else if (field->id == XRP_UINT16_TRANSFER_FEE) {
+        format_transfer_fee(field, dst);
     } else {
         snprintf(dst->buf, sizeof(dst->buf), "%u", value);
     }
+}
+
+// AssetScale of the transaction, or 0 if it has none. AssetScale comes after
+// MaximumAmount in the serialized transaction, so the parser does not know it
+// yet when it reads MaximumAmount. All fields are parsed when they are shown.
+static uint8_t get_asset_scale(void) {
+    for (uint8_t i = 0; i < parse_context.result.num_fields; i++) {
+        const field_t* field = &parse_context.result.fields[i];
+        if (field->data_type == STI_UINT8 &&
+            field->id == XRP_UINT8_ASSET_SCALE && field->object_depth == 0) {
+            return field->data.u8;
+        }
+    }
+    return 0;
+}
+
+void uint64_formatter(field_t* field, field_value_t* dst) {
+    uint64_t value = read_unsigned64(field->data.ptr);
+
+    // MaximumAmount is in the smallest unit of the MPT: show it in tokens
+    if (field->id == XRP_UINT64_MPTOKEN_MAXIMUM_AMOUNT &&
+        format_mpt_value(value, get_asset_scale(), dst->buf,
+                         sizeof(dst->buf)) == 0) {
+        return;
+    }
+
+    // uint64_t is unsigned long on 64-bit hosts (unit tests, fuzzer)
+    snprintf(dst->buf, sizeof(dst->buf), "%llu", (unsigned long long)value);
 }
 
 void uint32_formatter(field_t* field, field_value_t* dst) {
@@ -141,29 +184,43 @@ void hash_formatter128(field_t* field, field_value_t* dst) {
              sizeof(field->data.hash128->buf));
 }
 
+void hash_formatter192(field_t* field, field_value_t* dst) {
+    read_hex(dst->buf, sizeof(dst->buf), field->data.hash192->buf,
+             sizeof(field->data.hash192->buf));
+}
+
 void hash_formatter256(field_t* field, field_value_t* dst) {
     read_hex(dst->buf, sizeof(dst->buf), field->data.hash256->buf,
              sizeof(field->data.hash256->buf));
 }
 
-static bool should_format_blob_as_string(field_t* field) {
+// Fields that can hold text. They show as text when every byte is printable
+// ASCII, else as hex with "(hex)" after the title.
+static bool is_text_field(field_t* field) {
     switch (field->id) {
         case XRP_VL_DOMAIN:
         case XRP_VL_MEMO_TYPE:
         case XRP_VL_MEMO_FORMAT:
         case XRP_VL_MEMO_DATA:
         case XRP_VL_URI:
-            return is_purely_ascii(field->data.ptr, field->length, false);
+        case XRP_VL_MPTOKEN_METADATA:
+        case XRP_VL_CREDENTIAL_TYPE:
+            return true;
         default:
             return false;
     }
 }
 
+bool is_text_field_shown_as_hex(field_t* field) {
+    return field->data_type == STI_VL && is_text_field(field) &&
+           !is_purely_ascii(field->data.ptr, field->length, false);
+}
+
 void blob_formatter(field_t* field, field_value_t* dst) {
     bool too_long = false;
     size_t max_size = sizeof(dst->buf) - 1;
-
-    if (should_format_blob_as_string(field)) {
+    if (is_text_field(field) &&
+        is_purely_ascii(field->data.ptr, field->length, false)) {
         memcpy(dst->buf, field->data.ptr, MIN(max_size, field->length));
         if (field->length > max_size) {
             too_long = true;
@@ -190,43 +247,9 @@ void account_formatter(field_t* field, field_value_t* dst) {
         return;
     }
 
-    // Write full address to dst + ADDR_DST_OFFSET
     xrp_account_t* account = field->data.account;
-    xrp_address_t* address = (xrp_address_t*)(dst->buf + ADDR_DST_OFFSET);
+    xrp_address_t* address = (xrp_address_t*)dst->buf;
     uint16_t addr_length =
         xrp_public_key_to_encoded_base58(NULL, account, address, 0);
-
-    if (DISPLAY_SEGMENTED_ADDR && addr_length <= PAGE_W * 3) {
-        // If the application is configured to split addresses on the target
-        // device we segment the address into three parts of roughly the
-        // same length and display them each in the middle of their page
-        //
-        // The segments are positioned so that the longest segment comes first:
-        //   long segment, base segment, base segment
-
-        // 1. Calculate how long every segment is
-        uint16_t base_segment_len = addr_length / 3;
-        uint16_t long_segment_len = addr_length - 2 * base_segment_len;
-
-        // 2. Calculate the left padding required to center each segment
-        uint16_t base_padding = (PAGE_W - base_segment_len) / 2;
-        uint16_t long_padding = (PAGE_W - long_segment_len) / 2;
-
-        // 3. Fill all three pages with spaces and copy the every segment
-        //    to their corresponding position
-        uint8_t* p = (uint8_t*)address;
-        memset(dst->buf, ' ', PAGE_W * 3);
-        memmove(dst->buf + PAGE_W * 0 + long_padding, p, long_segment_len);
-        p += long_segment_len;
-        memmove(dst->buf + PAGE_W * 1 + base_padding, p, base_segment_len);
-        p += base_segment_len;
-        memmove(dst->buf + PAGE_W * 2 + base_padding, p, base_segment_len);
-
-        dst->buf[48] = '\x00';
-    } else {
-        // Application is configured with normal address formatting, make sure
-        // that the address is moved to the beginning of our dst
-        memmove(dst->buf, address, addr_length);
-        dst->buf[addr_length] = '\x00';
-    }
+    dst->buf[addr_length] = '\x00';
 }

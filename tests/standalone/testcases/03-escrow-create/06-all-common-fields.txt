@@ -1,5 +1,5 @@
 Transaction Type; Create Escrow
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Source Tag; 888
 Destination Tag; 1338
 Cancel After; 2016-11-23 23:12:38 UTC
@@ -8,7 +8,7 @@ Account Txn ID; f02eb74cb4f5d2e6ac8be70cea41cca872e680f9efd2027605f0b42666037aa8
 Amount; XRP 0.01
 Fee; XRP 0.00002
 Condition; a0258020e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855810100
-Destination;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Destination; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Memo Data [1]; Developed by Towo Labs
 Memo Type [2]; https://www.xrptoolkit.com
 Memo Data [2]; Towo Labs <3 Hardware wallet

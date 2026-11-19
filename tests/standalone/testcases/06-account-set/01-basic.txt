@@ -1,5 +1,5 @@
 Transaction Type; Account Setting
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Transfer Rate; 0.0000001 %
 Set Flag; Track Txn ID
 Email Hash; 505350263fb896c545c901343e8ee2da

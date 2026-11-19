@@ -1,7 +1,7 @@
 Transaction Type; Payment
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Source Tag; 1338
 Destination Tag; 1337
 Amount; XRP 1
 Fee; XRP 0.000015
-Destination;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Destination; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy

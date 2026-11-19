@@ -19,6 +19,7 @@
 #include "get_app_configuration.h"
 
 #include <os.h>
+#include <status_words.h>
 
 #include "io.h"
 
@@ -30,5 +31,5 @@ int handle_get_app_configuration(void) {
     buf[2] = MINOR_VERSION;
     buf[3] = PATCH_VERSION;
     tx = 4;
-    return io_send_response_pointer(buf, tx, 0x9000);
+    return io_send_response_pointer(buf, tx, SWO_SUCCESS);
 }

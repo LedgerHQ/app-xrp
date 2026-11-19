@@ -5,184 +5,69 @@
 #include <stdlib.h>
 #include <cmocka.h>
 // clang-format on
+#include <glob.h>
 #include <string.h>
 
 #include "../src/xrp/fmt.h"
+#include "../src/xrp/general.h"
 #include "../src/xrp/xrp_helpers.h"
 #include "../src/xrp/xrp_parse.h"
 #include "cx.h"
+#include "dynamic_token_info.h"
 
 parseContext_t parse_context;
 
-static const char* testcases[] = {
-    "../../tests/standalone/testcases/01-payment/01-basic.raw",
-    "../../tests/standalone/testcases/01-payment/02-destination-tag.raw",
-    "../../tests/standalone/testcases/01-payment/03-source-tag.raw",
-    "../../tests/standalone/testcases/01-payment/04-both-tags.raw",
-    "../../tests/standalone/testcases/01-payment/05-invoice-id.raw",
-    "../../tests/standalone/testcases/01-payment/06-invoice-txn-ids-tags.raw",
-    "../../tests/standalone/testcases/01-payment/07-issued-currency.raw",
-    "../../tests/standalone/testcases/01-payment/08-issued-currency-max.raw",
-    "../../tests/standalone/testcases/01-payment/"
-    "09-issued-currency-min-partial.raw",
-    "../../tests/standalone/testcases/01-payment/"
-    "10-issued-currency-quality-partial.raw",
-    "../../tests/standalone/testcases/01-payment/11-issued-currency-paths.raw",
-    "../../tests/standalone/testcases/01-payment/"
-    "12-issued-currency-conversion.raw",
-    "../../tests/standalone/testcases/01-payment/"
-    "13-issued-currency-e-notation.raw",
-    "../../tests/standalone/testcases/01-payment/"
-    "14-issued-currency-non-standard.raw",
-    "../../tests/standalone/testcases/01-payment/15-issue-abc-currency.raw",
-    "../../tests/standalone/testcases/01-payment/16-memos.raw",
-    "../../tests/standalone/testcases/01-payment/17-multi-sign-parallel.raw",
-    "../../tests/standalone/testcases/01-payment/18-multi-sign-serial.raw",
-    //"../../tests/standalone/testcases/01-payment/19-really-stupid-tx.raw",
-    "../../tests/standalone/testcases/01-payment/20-spoofed-xrp-currency.raw",
-    "../../tests/standalone/testcases/01-payment/23-xrp-nonstandard-spoof.raw",
-    "../../tests/standalone/testcases/02-set-regular-key/01-basic.raw",
-    "../../tests/standalone/testcases/02-set-regular-key/02-delete.raw",
-    "../../tests/standalone/testcases/02-set-regular-key/"
-    "03-all-common-fields.raw",
-    "../../tests/standalone/testcases/03-escrow-create/01-finish-after.raw",
-    "../../tests/standalone/testcases/03-escrow-create/02-cancel-after.raw",
-    "../../tests/standalone/testcases/03-escrow-create/03-both.raw",
-    "../../tests/standalone/testcases/03-escrow-create/04-both-condition.raw",
-    "../../tests/standalone/testcases/03-escrow-create/"
-    "05-both-condition-destination.raw",
-    "../../tests/standalone/testcases/03-escrow-create/"
-    "06-all-common-fields.raw",
-    "../../tests/standalone/testcases/04-escrow-finish/01-time-based.raw",
-    "../../tests/standalone/testcases/04-escrow-finish/02-condition-based.raw",
-    "../../tests/standalone/testcases/05-escrow-cancel/01-basic.raw",
-    "../../tests/standalone/testcases/06-account-set/01-basic.raw",
-    "../../tests/standalone/testcases/06-account-set/02-default-ripple.raw",
-    "../../tests/standalone/testcases/06-account-set/03-deposit-auth.raw",
-    "../../tests/standalone/testcases/06-account-set/04-disable-master.raw",
-    "../../tests/standalone/testcases/06-account-set/05-disallow-xrp.raw",
-    "../../tests/standalone/testcases/06-account-set/06-global-freeze.raw",
-    "../../tests/standalone/testcases/06-account-set/07-no-freeze.raw",
-    "../../tests/standalone/testcases/06-account-set/08-require-auth.raw",
-    "../../tests/standalone/testcases/06-account-set/09-require-tag.raw",
-    "../../tests/standalone/testcases/06-account-set/"
-    "10-clear-account-txn-id.raw",
-    "../../tests/standalone/testcases/07-check-cancel/01-basic.raw",
-    "../../tests/standalone/testcases/08-check-cash/01-basic.raw",
-    "../../tests/standalone/testcases/08-check-cash/02-amount.raw",
-    "../../tests/standalone/testcases/08-check-cash/03-issued.raw",
-    "../../tests/standalone/testcases/08-check-cash/04-issued-delivery-min.raw",
-    "../../tests/standalone/testcases/09-check-create/01-basic.raw",
-    "../../tests/standalone/testcases/09-check-create/02-issued.raw",
-    "../../tests/standalone/testcases/10-deposit-preauth/01-basic.raw",
-    "../../tests/standalone/testcases/10-deposit-preauth/02-unauthorize.raw",
-    "../../tests/standalone/testcases/11-offer-cancel/01-basic.raw",
-    "../../tests/standalone/testcases/12-offer-create/01-basic.raw",
-    "../../tests/standalone/testcases/12-offer-create/02-passive.raw",
-    "../../tests/standalone/testcases/12-offer-create/"
-    "03-immediate-or-cancel.raw",
-    "../../tests/standalone/testcases/12-offer-create/04-fill-or-kill.raw",
-    "../../tests/standalone/testcases/12-offer-create/05-sell.raw",
-    "../../tests/standalone/testcases/12-offer-create/06-combo.raw",
-    "../../tests/standalone/testcases/13-payment-channel-claim/01-basic.raw",
-    "../../tests/standalone/testcases/13-payment-channel-claim/02-renew.raw",
-    "../../tests/standalone/testcases/13-payment-channel-claim/03-close.raw",
-    "../../tests/standalone/testcases/14-payment-channel-create/01-basic.raw",
-    "../../tests/standalone/testcases/15-payment-channel-fund/01-basic.raw",
-    "../../tests/standalone/testcases/16-signer-list-set/01-basic.raw",
-    "../../tests/standalone/testcases/16-signer-list-set/02-delete.raw",
-    "../../tests/standalone/testcases/17-trust-set/01-basic.raw",
-    "../../tests/standalone/testcases/17-trust-set/02-quality.raw",
-    "../../tests/standalone/testcases/17-trust-set/03-authorize.raw",
-    "../../tests/standalone/testcases/17-trust-set/04-no-rippling.raw",
-    "../../tests/standalone/testcases/17-trust-set/05-rippling.raw",
-    "../../tests/standalone/testcases/17-trust-set/06-freeze.raw",
-    "../../tests/standalone/testcases/17-trust-set/07-unfreeze.raw",
-    "../../tests/standalone/testcases/17-trust-set/"
-    "08-non-standard-currency.raw",
-    "../../tests/standalone/testcases/17-trust-set/09-remove.raw",
-    "../../tests/standalone/testcases/18-arrays/01-basic.raw",
-    "../../tests/standalone/testcases/18-arrays/02-multiple.raw",
-    "../../tests/standalone/testcases/18-arrays/03-not-last.raw",
-    "../../tests/standalone/testcases/19-nftoken-mint/01-basic.raw",
-    "../../tests/standalone/testcases/19-nftoken-mint/02-burnable.raw",
-    "../../tests/standalone/testcases/19-nftoken-mint/03-only-xrp.raw",
-    "../../tests/standalone/testcases/19-nftoken-mint/04-transferable.raw",
-    "../../tests/standalone/testcases/19-nftoken-mint/"
-    "05-transferable-mutable.raw",
-    "../../tests/standalone/testcases/20-nftoken-burn/01-basic.raw",
-    "../../tests/standalone/testcases/21-nftoken-create-offer/01-sell.raw",
-    "../../tests/standalone/testcases/21-nftoken-create-offer/"
-    "02-sell-destination.raw",
-    "../../tests/standalone/testcases/21-nftoken-create-offer/03-buy.raw",
-    "../../tests/standalone/testcases/21-nftoken-create-offer/"
-    "04-buy-expiration.raw",
-    "../../tests/standalone/testcases/22-nftoken-cancel-offer/01-basic.raw",
-    "../../tests/standalone/testcases/22-nftoken-cancel-offer/"
-    "02-large-vector.raw",
-    "../../tests/standalone/testcases/24-clawback/01-basic.raw",
-    "../../tests/standalone/testcases/25-amm-create/01-basic.raw",
-    "../../tests/standalone/testcases/26-amm-deposit/01-one-sided.raw",
-    "../../tests/standalone/testcases/26-amm-deposit/02-two-sided.raw",
-    "../../tests/standalone/testcases/26-amm-deposit/03-amount-lp-out.raw",
-    "../../tests/standalone/testcases/26-amm-deposit/04-lp-out.raw",
-    "../../tests/standalone/testcases/27-amm-withdraw/01-one-sided.raw",
-    "../../tests/standalone/testcases/27-amm-withdraw/02-two-sided.raw",
-    "../../tests/standalone/testcases/27-amm-withdraw/03-amount-lp-out.raw",
-    "../../tests/standalone/testcases/27-amm-withdraw/04-lp-out.raw",
-    "../../tests/standalone/testcases/28-amm-bid/01-basic.raw",
-    "../../tests/standalone/testcases/28-amm-bid/02-min-max.raw",
-    "../../tests/standalone/testcases/29-amm-vote/01-basic.raw",
-    NULL,
-};
+// Folder of the Ragger test vectors, relative to the build folder. Every
+// .raw file in its subfolders is a test vector.
+#define TESTCASES_DIR "../../tests/standalone/testcases/"
+
+// Set this environment variable to write the expected .txt files instead of
+// checking them: UPDATE_EXPECTED=1 ctest
+#define UPDATE_ENV "UPDATE_EXPECTED"
 
 // Transactions that must be rejected by the parser (parse_tx returns non-zero).
 static const char* negative_testcases[] = {
     // Currency with first byte 0x00 and XRP ticker: invalid per spec —
     // 0x00 prefix is reserved for standard codes and "XRP" is disallowed.
-    "../../tests/standalone/testcases/01-payment/22-xrp-reserved-ticker.raw",
+    TESTCASES_DIR "01-payment/22-xrp-reserved-ticker.raw",
     // Composite path step type 0x11 (account|currency bitmask) is explicitly
     // forbidden by the XRPL spec; only 0x01, 0x10, 0x20, 0x30 are valid.
-    "../../tests/standalone/testcases/01-payment/24-invalid-path-step-type.raw",
+    TESTCASES_DIR "01-payment/24-invalid-path-step-type.raw",
     // STVector256 length not a multiple of 32 must be rejected, not
     // silently truncated.
-    "../../tests/standalone/testcases/22-nftoken-cancel-offer/"
+    TESTCASES_DIR
+    "22-nftoken-cancel-offer/"
     "03-invalid-vector-length.raw",
     // A TransactionType nested inside another field, disagreeing with the
     // top-level one, must not override it and bypass blind signing.
-    "../../tests/standalone/testcases/01-payment/"
+    TESTCASES_DIR
+    "01-payment/"
     "25-nested-transaction-type.raw",
     // A duplicate top-level TransactionType (unsupported, then supported)
     // must not let the second occurrence override the first.
-    "../../tests/standalone/testcases/01-payment/"
+    TESTCASES_DIR
+    "01-payment/"
     "26-duplicate-transaction-type.raw",
     // NFTokenMint Flags combining a recognized bit with an unrecognized
     // one must not clear-sign showing only the recognized bit while the
     // other vanishes from the review.
-    "../../tests/standalone/testcases/19-nftoken-mint/06-unknown-flag.raw",
+    TESTCASES_DIR "19-nftoken-mint/06-unknown-flag.raw",
     // tfTrustLine is invalid to set per XRPL's
     // fixRemoveNFTokenAutoTrustLine amendment; it must not clear-sign as a
     // normal, usable flag.
-    "../../tests/standalone/testcases/19-nftoken-mint/07-trustline-flag.raw",
+    TESTCASES_DIR "19-nftoken-mint/07-trustline-flag.raw",
     // A second top-level Flags field must not be silently ignored.
-    "../../tests/standalone/testcases/19-nftoken-mint/08-duplicate-flags.raw",
+    TESTCASES_DIR "19-nftoken-mint/08-duplicate-flags.raw",
     // A field id this app does not recognize, on an otherwise well-formed
     // supported Payment, must not clear-sign with an unlabeled row while
     // still being signed.
-    "../../tests/standalone/testcases/01-payment/27-unrecognized-field.raw",
+    TESTCASES_DIR "01-payment/27-unrecognized-field.raw",
     // An all-zero currency in a 48-byte issued Amount is the reserved
     // native-XRP encoding, but this form always carries an issuer, so it
     // must not clear-sign as plain XRP with an attacker-chosen issuer.
-    "../../tests/standalone/testcases/01-payment/"
+    TESTCASES_DIR
+    "01-payment/"
     "28-all-zero-currency-issued-amount.raw",
-    // NFTokenAcceptOffer only references an offer by hash; the price lives
-    // on the NFTokenOffer ledger object, outside the signed bytes. A clear
-    // sign review would therefore show the same screen for a fair trade and
-    // for one that drains the account, so it must blind sign instead.
-    "../../tests/standalone/testcases/blind-sign/"
-    "03-nftoken-accept-offer.raw",
-    "../../tests/standalone/testcases/blind-sign/"
-    "04-nftoken-accept-offer-broker.raw",
     NULL,
 };
 
@@ -222,6 +107,11 @@ static void update_title(field_t* field, field_name_t* title) {
         snprintf(title->buf + len, sizeof(title->buf) - len, " [%d]",
                  field->array_info.index1);
     }
+    // Tell hex apart from text in fields that can hold both
+    if (is_text_field_shown_as_hex((field_t*)field)) {
+        len = strlen(title->buf);
+        snprintf(title->buf + len, sizeof(title->buf) - len, " (hex)");
+    }
 }
 
 static void update_value(field_t* field, field_value_t* value) {
@@ -258,13 +148,16 @@ static void generate_expected_result(const char* filename,
 
 static void check_transaction_results(const char* filename,
                                       parseResult_t* transaction) {
-    printf("[*] %s\n", filename);
     char path[1024];
     get_result_filename(filename, path, sizeof(path));
 
     FILE* fp = fopen(path, "r");
-    assert_non_null(fp);
+    if (fp == NULL) {
+        fail_msg("%s is missing: run the tests with %s=1 to create it", path,
+                 UPDATE_ENV);
+    }
 
+    char line[4096];
     for (int i = 0; i < transaction->num_fields; ++i) {
         field_t* field = &transaction->fields[i];
         field_name_t field_name;
@@ -272,28 +165,78 @@ static void check_transaction_results(const char* filename,
         update_title(field, &field_name);
         update_value(field, &field_value);
 
-        char line[4096];
-        assert_non_null(fgets(line, sizeof(line), fp));
+        char actual[sizeof(field_name.buf) + sizeof(field_value.buf) + 2];
+        snprintf(actual, sizeof(actual), "%s; %s", field_name.buf,
+                 field_value.buf);
 
-        char* expected_title = line;
-        char* expected_value = strstr(line, "; ");
-        assert_non_null(expected_value);
-
-        *expected_value = '\x00';
-        assert_string_equal(expected_title, field_name.buf);
-
-        expected_value += 2;
-        char* p = strchr(expected_value, '\n');
-        if (p != NULL) {
-            *p = '\x00';
+        if (fgets(line, sizeof(line), fp) == NULL) {
+            fail_msg("%s:%d: the file has no more rows\n  actual:   %s", path,
+                     i + 1, actual);
         }
-        assert_string_equal(field_value.buf, expected_value);
+        line[strcspn(line, "\n")] = '\x00';
+
+        if (strcmp(line, actual) != 0) {
+            fail_msg(
+                "%s:%d: the row is different\n  expected: %s\n  actual:   %s",
+                path, i + 1, line, actual);
+        }
+    }
+
+    if (fgets(line, sizeof(line), fp) != NULL) {
+        fail_msg("%s:%d: the file has more rows than the parser output: %s",
+                 path, transaction->num_fields + 1, line);
     }
 
     fclose(fp);
 }
 
-static void test_tx(const char* filename) {
+// Give the parser the MPT descriptors of a vector, like Ragger does before it
+// signs. They are in <case>.descriptors.json, a list of objects with the keys
+// "ticker", "scale" and "issuance_id", in this order.
+static void load_descriptors(const char* filename) {
+    reset_dynamic_token_info();
+
+    char path[1024];
+    strncpy(path, filename, sizeof(path) - 1);
+    path[sizeof(path) - 1] = '\x00';
+    char* ext = strstr(path, ".raw");
+    assert_non_null(ext);
+    strncpy(ext, ".descriptors.json", sizeof(path) - (size_t)(ext - path) - 1);
+
+    FILE* fp = fopen(path, "r");
+    if (fp == NULL) {
+        return;  // Most vectors have no descriptor
+    }
+    char text[4096];
+    size_t length = fread(text, 1, sizeof(text) - 1, fp);
+    text[length] = '\x00';
+    fclose(fp);
+
+    const char* entry = text;
+    while ((entry = strstr(entry, "\"ticker\"")) != NULL) {
+        dynamic_token_info_t info = {.received = true};
+        unsigned int scale;
+        char issuance_id[2 * MPT_ISSUANCE_ID_LEN + 1];
+
+        int count = sscanf(entry,
+                           "\"ticker\": \"%12[^\"]\", \"scale\": %u, "
+                           "\"issuance_id\": \"%48[0-9A-Fa-f]\"",
+                           info.ticker, &scale, issuance_id);
+        if (count != 3) {
+            fail_msg("%s: cannot read the descriptor", path);
+        }
+        info.scale = (uint8_t)scale;
+        for (size_t i = 0; i < MPT_ISSUANCE_ID_LEN; i++) {
+            sscanf(&issuance_id[2 * i], "%2hhx", &info.issuance_id[i]);
+        }
+        assert_int_equal(dynamic_token_info_set(info), 0);
+        entry++;
+    }
+}
+
+static void test_tx(const char* filename, bool update) {
+    printf("[*] %s\n", filename);
+    load_descriptors(filename);
     size_t size;
     uint8_t* data = load_transaction_data(filename, &size);
 
@@ -303,7 +246,7 @@ static void test_tx(const char* filename) {
     assert_int_equal(parse_tx(&parse_context), 0);
 
     parseResult_t* transaction = &parse_context.result;
-    if (false) {
+    if (update) {
         generate_expected_result(filename, transaction);
     }
     check_transaction_results(filename, transaction);
@@ -311,12 +254,83 @@ static void test_tx(const char* filename) {
     free(data);
 }
 
+// True if the vector is in the given subfolder of TESTCASES_DIR
+static bool in_folder(const char* filename, const char* folder) {
+    size_t prefix = strlen(TESTCASES_DIR);
+    size_t length = strlen(folder);
+    return strncmp(filename + prefix, folder, length) == 0 &&
+           filename[prefix + length] == '/';
+}
+
+static bool is_negative_testcase(const char* filename) {
+    for (const char** testcase = negative_testcases; *testcase != NULL;
+         testcase++) {
+        if (strcmp(*testcase, filename) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void test_transactions(void** state) {
     (void)state;
 
-    for (const char** testcase = testcases; *testcase != NULL; testcase++) {
-        test_tx(*testcase);
+    bool update = getenv(UPDATE_ENV) != NULL;
+
+    // glob() sorts the paths, so the vectors always run in the same order
+    glob_t vectors;
+    assert_int_equal(glob(TESTCASES_DIR "*/*.raw", 0, NULL, &vectors), 0);
+
+    for (size_t i = 0; i < vectors.gl_pathc; i++) {
+        const char* path = vectors.gl_pathv[i];
+        if (!is_negative_testcase(path) && !in_folder(path, "blind-sign") &&
+            !in_folder(path, "rejected")) {
+            test_tx(path, update);
+        }
     }
+
+    globfree(&vectors);
+}
+
+static int parse_vector(const char* filename) {
+    size_t size;
+    uint8_t* data = load_transaction_data(filename, &size);
+    load_descriptors(filename);
+
+    memset(&parse_context, 0, sizeof(parse_context));
+    parse_context.data = data;
+    parse_context.length = size;
+    int result = parse_tx(&parse_context);
+
+    free(data);
+    return result;
+}
+
+// Every vector in blind-sign/ must ask for blind signing, and every vector in
+// rejected/ must fail with another error.
+static void check_folder(const char* folder, bool blind_sign) {
+    char pattern[256];
+    snprintf(pattern, sizeof(pattern), "%s%s/*.raw", TESTCASES_DIR, folder);
+
+    glob_t vectors;
+    assert_int_equal(glob(pattern, 0, NULL, &vectors), 0);
+
+    for (size_t i = 0; i < vectors.gl_pathc; i++) {
+        const char* path = vectors.gl_pathv[i];
+        printf("[*] %s\n", path);
+        int result = parse_vector(path);
+
+        if (blind_sign && result != BLIND_SIGN_REQUIRED) {
+            fail_msg("%s: expected blind signing, the parser returned %d", path,
+                     result);
+        }
+        if (!blind_sign && (result == 0 || result == BLIND_SIGN_REQUIRED)) {
+            fail_msg("%s: expected a rejection, the parser returned %d", path,
+                     result);
+        }
+    }
+
+    globfree(&vectors);
 }
 
 void test_invalid_transactions(void** state) {
@@ -324,16 +338,12 @@ void test_invalid_transactions(void** state) {
 
     for (const char** testcase = negative_testcases; *testcase != NULL;
          testcase++) {
-        size_t size;
-        uint8_t* data = load_transaction_data(*testcase, &size);
-
-        memset(&parse_context, 0, sizeof(parse_context));
-        parse_context.data = data;
-        parse_context.length = size;
-        assert_int_not_equal(parse_tx(&parse_context), 0);
-
-        free(data);
+        printf("[*] %s\n", *testcase);
+        assert_int_not_equal(parse_vector(*testcase), 0);
     }
+
+    check_folder("blind-sign", true);
+    check_folder("rejected", false);
 }
 
 int main() {

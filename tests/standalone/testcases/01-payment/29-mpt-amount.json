@@ -1,0 +1,14 @@
+{
+  "Account": "OWN_ADDR",
+  "Destination": "rG4w2E3eHBiJvBSmjwBbJHi7FrCdowtDNd",
+  "Fee": "12",
+  "Flags": 0,
+  "LastLedgerSequence": 107764595,
+  "Sequence": 103888924,
+  "SigningPubKey": "OWN_PUBKEY",
+  "TransactionType": "Payment",
+  "Amount": {
+    "mpt_issuance_id": "0631381B71048C4D35D2044917EE3C26F60E6CA8FC954A71",
+    "value": "1"
+  }
+}
