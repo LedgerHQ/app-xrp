@@ -1,6 +1,6 @@
-ragger[tests,speculos,ledgerwallet] >= 1.39.0
-protobuf
-ledger_app_clients.ethereum
-ledger_app_clients.exchange >= 0.0.4
-GitPython
-xrpl-py
+ragger[tests,speculos,ledgerwallet]==1.47.4
+protobuf==5.29.6
+ledger_app_clients.ethereum==0.6.0
+ledger_app_clients.exchange==0.1.0
+GitPython==3.2.1
+xrpl-py==5.2.0
