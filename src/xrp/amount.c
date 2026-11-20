@@ -218,6 +218,10 @@ static bool is_valid_ticker_char(uint8_t c) {
            c == '{' || c == '}' || c == '[' || c == ']' || c == '|';
 }
 
+static char to_lower_ascii(uint8_t c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : (char)c;
+}
+
 static bool is_standard_currency_code(const uint8_t* currency_data) {
     for (size_t i = 0; i < XRP_CURRENCY_SIZE; i++) {
         if (i >= XRP_CURRENCY_TICKER_START && i <= XRP_CURRENCY_TICKER_END) {
@@ -228,10 +232,11 @@ static bool is_standard_currency_code(const uint8_t* currency_data) {
             return false;
         }
     }
-    // All-uppercase "XRP" is reserved for native XRP (all-zero 20 bytes).
-    if (currency_data[XRP_CURRENCY_TICKER_START] == 'X' &&
-        currency_data[XRP_CURRENCY_TICKER_START + 1] == 'R' &&
-        currency_data[XRP_CURRENCY_TICKER_END] == 'P') {
+    // A ticker that reads "xrp" in any case could pass for native XRP, so it
+    // is handled as a non-standard code and shown as hex
+    if (to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_START]) == 'x' &&
+        to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_START + 1]) == 'r' &&
+        to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_END]) == 'p') {
         return false;
     }
     return true;
@@ -283,15 +288,29 @@ static void format_standard_currency(xrp_currency_t* currency, char* buf,
     }
 }
 
+// True if the code contains "xrp" in any case, for example "Xrp" or "xRP"
+static bool contains_xrp_any_case(const uint8_t* code, size_t size) {
+    for (size_t i = 0; i + 3 <= size && code[i] != '\0'; i++) {
+        bool is_xrp = to_lower_ascii(code[i]) == 'x' &&
+                      to_lower_ascii(code[i + 1]) == 'r' &&
+                      to_lower_ascii(code[i + 2]) == 'p';
+        if (is_xrp) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void format_non_standard_currency(xrp_currency_t* currency,
                                          field_value_t* dst) {
     if (has_non_standard_currency_internal(currency->buf)) {
         // Nonstandard currency code
         bool contains_only_ascii =
             is_purely_ascii(currency->buf, sizeof(currency->buf), true);
+        // Show the code as text only if it cannot pass for native XRP
         if (contains_only_ascii &&
             currency->buf[sizeof(currency->buf) - 1] == '\x00' &&
-            !strstr((char*)currency->buf, "XRP")) {
+            !contains_xrp_any_case(currency->buf, sizeof(currency->buf))) {
             memcpy(dst->buf, currency->buf, XRP_CURRENCY_SIZE);
         } else {
             read_hex(dst->buf, sizeof(dst->buf), currency->buf,

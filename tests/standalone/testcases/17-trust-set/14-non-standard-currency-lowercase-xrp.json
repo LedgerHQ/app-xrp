@@ -1,0 +1,12 @@
+{
+    "TransactionType": "TrustSet",
+    "Account": "OWN_ADDR",
+    "Fee": "10",
+    "Flags": 0,
+    "Sequence": 25,
+    "LimitAmount": {
+      "currency": "7872700000000000000000000000000000000000",
+      "issuer": "rsP3mgGb2tcYUrxiLFiHJiQXhsziegtwBc",
+      "value": "123E11"
+    }
+}

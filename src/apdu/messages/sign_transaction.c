@@ -70,15 +70,12 @@ void sign_transaction() {
         return;
     }
 
-    io_seproxyhal_io_heartbeat();
-
+    // No IO event until the end label erases the private key
     cx_err_t error = CX_INTERNAL_ERROR;
     CX_CHECK(bip32_derive_init_privkey_256(
         tmp_ctx.transaction_context.curve,
         tmp_ctx.transaction_context.bip32_path,
         tmp_ctx.transaction_context.path_length, &private_key, NULL));
-
-    io_seproxyhal_io_heartbeat();
 
     // Append public key to end of transaction if multi-signing
     if (parse_context.has_empty_pub_key) {
@@ -107,7 +104,6 @@ void sign_transaction() {
             &hash.header, CX_LAST, tmp_ctx.transaction_context.raw_tx,
             tmp_ctx.transaction_context.raw_tx_length, key_buffer, 64));
         PRINTF("Hash to sign:\n%.*H\n", 32, key_buffer);
-        io_seproxyhal_io_heartbeat();
 
         tx = sizeof(G_io_apdu_buffer);
         CX_CHECK(cx_ecdsa_sign_no_throw(&private_key, CX_RND_RFC6979 | CX_LAST,
