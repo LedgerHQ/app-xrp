@@ -79,8 +79,9 @@ def clone_or_pull(repo_url: str, clone_dir: str, ref: str):
         repo = Repo(clone_dir)
         repo.remotes.origin.fetch()
 
-    # Check out the pinned commit
+    # Fetch the pinned commit by SHA, as no branch may point to it anymore
     print(f"Checking out {ref} in {clone_dir}")
+    repo.git.fetch("origin", ref)
     repo.git.checkout("--force", ref)
 
     # Update submodules
