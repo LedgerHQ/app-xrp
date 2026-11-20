@@ -4,14 +4,11 @@ from pathlib import Path
 
 base = Path(__file__).parent.resolve() / ".test_dependencies"
 
-# Pinned commits, keep them in sync with ledger_app.toml
 APP_EXCHANGE_URL = "git@github.com:LedgerHQ/app-exchange-dev.git"
-APP_EXCHANGE_REF = "689a3d911792caa2431235191b7a8e5e4fd83d14"
 APP_EXCHANGE_DIR = base / "main/app-exchange/"
 APP_EXCHANGE_CLONE_DIR = base / "app-exchange/"
 
 APP_ETHEREUM_URL = "git@github.com:LedgerHQ/app-ethereum-dev.git"
-APP_ETHEREUM_REF = "e3f3b19cf7cb64343f1c0ec8db7e00e2903523e7"
 APP_ETHEREUM_DIR = base / "libraries/app-ethereum/"
 APP_ETHEREUM_CLONE_DIR = base / "app-ethereum/"
 
@@ -64,7 +61,7 @@ def run_cmd(cmd: str, cwd: Path = Path("."), print_output: bool = False, no_thro
     return ret.stdout.strip()
 
 
-def clone_or_pull(repo_url: str, clone_dir: str, ref: str):
+def clone_or_pull(repo_url: str, clone_dir: str):
     # Only needed when cloning / pulling, not when building.
     # By putting the import here we allow the script to be imported inside the docker image
     from git import Repo
@@ -73,21 +70,18 @@ def clone_or_pull(repo_url: str, clone_dir: str, ref: str):
     if not os.path.exists(git_dir):
         print(f"Cloning into {clone_dir}")
         run_cmd(f"rm -rf {clone_dir}")
-        repo = Repo.clone_from(repo_url, clone_dir)
+        Repo.clone_from(repo_url, clone_dir, recursive=True)
     else:
-        print(f"Fetching changes in {clone_dir}")
+        print(f"Pulling latest changes in {clone_dir}")
         repo = Repo(clone_dir)
-        repo.remotes.origin.fetch()
+        origin = repo.remotes.origin
+        origin.fetch()
+        repo.git.reset("--hard", "origin/develop")
 
-    # Fetch the pinned commit by SHA, as no branch may point to it anymore
-    print(f"Checking out {ref} in {clone_dir}")
-    repo.git.fetch("origin", ref)
-    repo.git.checkout("--force", ref)
-
-    # Update submodules
-    print(f"Updating submodules in {clone_dir}")
-    run_cmd("git submodule sync", cwd=Path(clone_dir))
-    run_cmd("git submodule update --init --recursive", cwd=Path(clone_dir))
+        # Update submodules
+        print(f"Updating submodules in {clone_dir}")
+        run_cmd("git submodule sync", cwd=Path(clone_dir))
+        run_cmd("git submodule update --init --recursive", cwd=Path(clone_dir))
 
 
 def build_app(clone_dir: str, flags: str):
@@ -106,7 +100,7 @@ def copy_build_output(clone_dir: str, dest_dir: str):
 
 # ==== Build app-exchange ====
 def clone_and_pull_exchange():
-    clone_or_pull(APP_EXCHANGE_URL, APP_EXCHANGE_CLONE_DIR, APP_EXCHANGE_REF)
+    clone_or_pull(APP_EXCHANGE_URL, APP_EXCHANGE_CLONE_DIR)
 
 
 def build_and_copy_exchange():
@@ -119,7 +113,7 @@ def build_and_copy_exchange():
 
 # ==== Build app-ethereum ====
 def clone_and_pull_ethereum():
-    clone_or_pull(APP_ETHEREUM_URL, APP_ETHEREUM_CLONE_DIR, APP_ETHEREUM_REF)
+    clone_or_pull(APP_ETHEREUM_URL, APP_ETHEREUM_CLONE_DIR)
 
 
 def build_and_copy_ethereum():
