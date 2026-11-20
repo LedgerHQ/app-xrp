@@ -58,7 +58,7 @@ def verify_version(root_path: Path, version: str) -> None:
     with open(makefile, encoding="utf-8") as f_p:
         lines = f_p.readlines()
 
-    version_re = re.compile(r"^APPVERSION_(?P<part>\w)=(?P<val>\d)", re.I)
+    version_re = re.compile(r"^APPVERSION_(?P<part>\w)=(?P<val>\d+)", re.I)
     vers_dict = {}
     vers_str = ""
     for line in lines:
