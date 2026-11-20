@@ -218,6 +218,10 @@ static bool is_valid_ticker_char(uint8_t c) {
            c == '{' || c == '}' || c == '[' || c == ']' || c == '|';
 }
 
+static char to_lower_ascii(uint8_t c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : (char)c;
+}
+
 static bool is_standard_currency_code(const uint8_t* currency_data) {
     for (size_t i = 0; i < XRP_CURRENCY_SIZE; i++) {
         if (i >= XRP_CURRENCY_TICKER_START && i <= XRP_CURRENCY_TICKER_END) {
@@ -228,10 +232,11 @@ static bool is_standard_currency_code(const uint8_t* currency_data) {
             return false;
         }
     }
-    // All-uppercase "XRP" is reserved for native XRP (all-zero 20 bytes).
-    if (currency_data[XRP_CURRENCY_TICKER_START] == 'X' &&
-        currency_data[XRP_CURRENCY_TICKER_START + 1] == 'R' &&
-        currency_data[XRP_CURRENCY_TICKER_END] == 'P') {
+    // A ticker that reads "xrp" in any case could pass for native XRP, so it
+    // is handled as a non-standard code and shown as hex
+    if (to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_START]) == 'x' &&
+        to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_START + 1]) == 'r' &&
+        to_lower_ascii(currency_data[XRP_CURRENCY_TICKER_END]) == 'p') {
         return false;
     }
     return true;
@@ -281,10 +286,6 @@ static void format_standard_currency(xrp_currency_t* currency, char* buf,
         // Standard currency code
         memcpy(buf, &currency->buf[12], 3);
     }
-}
-
-static char to_lower_ascii(uint8_t c) {
-    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : (char)c;
 }
 
 // True if the code contains "xrp" in any case, for example "Xrp" or "xRP"
