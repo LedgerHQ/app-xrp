@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A currency code that reads "xrp" in any case shows as hex, so it cannot pass for native XRP. This covers the standard 3-character format and the non-standard format.
 - No IO event runs while the private key is in memory during signing.
-- The swap test dependencies are pinned to fixed commits, and the Python test requirements to exact versions.
+- The Python test requirements are pinned to exact versions.
 
 ## [2.9.0] - 2026-11-03
 
