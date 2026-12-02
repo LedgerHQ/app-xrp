@@ -726,6 +726,13 @@ err_t post_process_field(parseContext_t* context, field_t* field) {
                 err.err = INVALID_STATE;
                 return err;
             }
+            // The internal Clawback holder ID is also a field code that the
+            // transaction can carry (header 0x80 0xF0). Such a field is not a
+            // protocol field, so it must not get the internal label.
+            if (field->id == XRP_ACCOUNT_CLAWBACK_HOLDER) {
+                err.err = BLIND_SIGN_REQUIRED;
+                return err;
+            }
             break;
 
         default:
