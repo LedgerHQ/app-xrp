@@ -162,6 +162,8 @@ typedef enum {
 #define XRP_ACCOUNT_LOCKING_CHAIN_DOOR         0x16
 #define XRP_ACCOUNT_ISSUING_CHAIN_DOOR         0x17
 #define XRP_ACCOUNT_SUBJECT                    0x18
+// Internal ID, not a protocol field: the holder in an IOU Clawback Amount
+#define XRP_ACCOUNT_CLAWBACK_HOLDER            0xF0
 
 // VECTOR256
 #define XRP_VECTOR256_NF_TOKEN_OFFERS 0x04
