@@ -411,6 +411,18 @@ err_t read_issue(parseContext_t* context, field_t* field) {
 
     if (!is_all_zeros(context->data + context->offset, 20)) {
         CHECK(read_fixed_size_field(context, field, XRP_ISSUE_SIZE));
+
+        // An MPT Issue (MPTokensV2) is the issuer, then this marker account,
+        // then a 4-byte sequence: 44 bytes, not 40. The app does not support
+        // MPTokensV2, so it must not parse the 4 bytes as the next field.
+        static const uint8_t MPT_ISSUE_MARKER[XRP_ACCOUNT_SIZE] = {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01};
+        if (memcmp(field->data.ptr + XRP_CURRENCY_SIZE, MPT_ISSUE_MARKER,
+                   sizeof(MPT_ISSUE_MARKER)) == 0) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+
         field_t* issuer;
         CHECK(append_new_field(context, &issuer));
         issuer->data_type = STI_ACCOUNT;
