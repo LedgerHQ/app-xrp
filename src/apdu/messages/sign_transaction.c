@@ -38,8 +38,10 @@
 static const uint8_t prefix_length = 4;
 static const uint8_t suffix_length = 20;
 
-static const uint8_t sign_prefix[] = {0x53, 0x54, 0x58, 0x00};
-static const uint8_t sign_prefix_multi[] = {0x53, 0x4D, 0x54, 0x00};
+static const uint8_t sign_prefix[] = {
+    0x53, 0x54, 0x58, 0x00};  // "STX" prefix for single-signature transactions
+static const uint8_t sign_prefix_multi[] = {
+    0x53, 0x4D, 0x54, 0x00};  // "SMT" prefix for multi-signature transactions
 
 parseContext_t parse_context;
 

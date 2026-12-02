@@ -746,9 +746,11 @@ static void relabel_clawback_holder(parseContext_t* context) {
 
     for (uint8_t i = 0; i < context->result.num_fields; ++i) {
         const field_t* amount = &context->result.fields[i];
-        if (amount->data_type != STI_AMOUNT || amount->id != XRP_UINT64_AMOUNT ||
+        if (amount->data_type != STI_AMOUNT ||
+            amount->id != XRP_UINT64_AMOUNT ||
             amount->length != ISSUED_CURRENCY_LEN ||
-            amount->array_info.type != ARRAY_NONE || amount->object_depth != 0) {
+            amount->array_info.type != ARRAY_NONE ||
+            amount->object_depth != 0) {
             continue;
         }
 
@@ -756,7 +758,8 @@ static void relabel_clawback_holder(parseContext_t* context) {
         const uint8_t* holder = amount->data.ptr + 28;
         for (uint8_t j = 0; j < context->result.num_fields; ++j) {
             field_t* field = &context->result.fields[j];
-            if (field->data_type == STI_ACCOUNT && field->id == XRP_ACCOUNT_ISSUER &&
+            if (field->data_type == STI_ACCOUNT &&
+                field->id == XRP_ACCOUNT_ISSUER &&
                 (const uint8_t*)field->data.account == holder) {
                 field->id = XRP_ACCOUNT_CLAWBACK_HOLDER;
             }

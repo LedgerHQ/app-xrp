@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.1] - Unreleased
+
+### Changed
+
+- TrustSet shows "freeze a trust line", "unfreeze a trust line" or "authorize a holder" only when the transaction does nothing else. Otherwise it shows "set a trust line".
+
+### Security
+
+- In an IOU Clawback, the holder whose tokens are taken back is labeled "Account Holder", not "Issuer".
+- An MPT asset in an Issue field (MPTokensV2) forces blind signing. The app read it as 40 bytes instead of 44.
+
 ## [2.10.0] - 2026-11-20
 
 ### Added
