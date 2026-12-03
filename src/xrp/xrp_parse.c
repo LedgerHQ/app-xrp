@@ -411,6 +411,18 @@ err_t read_issue(parseContext_t* context, field_t* field) {
 
     if (!is_all_zeros(context->data + context->offset, 20)) {
         CHECK(read_fixed_size_field(context, field, XRP_ISSUE_SIZE));
+
+        // An MPT Issue (MPTokensV2) is the issuer, then this marker account,
+        // then a 4-byte sequence: 44 bytes, not 40. The app does not support
+        // MPTokensV2, so it must not parse the 4 bytes as the next field.
+        static const uint8_t MPT_ISSUE_MARKER[XRP_ACCOUNT_SIZE] = {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01};
+        if (memcmp(field->data.ptr + XRP_CURRENCY_SIZE, MPT_ISSUE_MARKER,
+                   sizeof(MPT_ISSUE_MARKER)) == 0) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+
         field_t* issuer;
         CHECK(append_new_field(context, &issuer));
         issuer->data_type = STI_ACCOUNT;
@@ -714,6 +726,13 @@ err_t post_process_field(parseContext_t* context, field_t* field) {
                 err.err = INVALID_STATE;
                 return err;
             }
+            // The internal Clawback holder ID is also a field code that the
+            // transaction can carry (header 0x80 0xF0). Such a field is not a
+            // protocol field, so it must not get the internal label.
+            if (field->id == XRP_ACCOUNT_CLAWBACK_HOLDER) {
+                err.err = BLIND_SIGN_REQUIRED;
+                return err;
+            }
             break;
 
         default:
@@ -723,9 +742,43 @@ err_t post_process_field(parseContext_t* context, field_t* field) {
     return err;
 }
 
+// In an IOU Clawback, the issuer subfield of Amount is the holder whose
+// tokens are taken back. The real issuer is the Account field. This runs
+// after the full parse, so the field order cannot bypass it. An MPT Clawback
+// is not changed: its issuer is the real issuer and Holder is a separate field.
+static void relabel_clawback_holder(parseContext_t* context) {
+    if (context->transaction_type != TRANSACTION_CLAWBACK) {
+        return;
+    }
+
+    for (uint8_t i = 0; i < context->result.num_fields; ++i) {
+        const field_t* amount = &context->result.fields[i];
+        if (amount->data_type != STI_AMOUNT ||
+            amount->id != XRP_UINT64_AMOUNT ||
+            amount->length != ISSUED_CURRENCY_LEN ||
+            amount->array_info.type != ARRAY_NONE ||
+            amount->object_depth != 0) {
+            continue;
+        }
+
+        // read_amount() points the issuer subfield at these bytes
+        const uint8_t* holder = amount->data.ptr + 28;
+        for (uint8_t j = 0; j < context->result.num_fields; ++j) {
+            field_t* field = &context->result.fields[j];
+            if (field->data_type == STI_ACCOUNT &&
+                field->id == XRP_ACCOUNT_ISSUER &&
+                (const uint8_t*)field->data.account == holder) {
+                field->id = XRP_ACCOUNT_CLAWBACK_HOLDER;
+            }
+        }
+    }
+}
+
 err_t post_process_transaction(parseContext_t* context) {
     err_t err;
     err.err = SUCCESS;
+
+    relabel_clawback_holder(context);
 
     // Append "empty" regular key field when clearing it
     if (context->transaction_type == TRANSACTION_SET_REGULAR_KEY &&

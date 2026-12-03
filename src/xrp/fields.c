@@ -268,6 +268,8 @@ const char* resolve_field_name(field_t* field) {
                 return "Account Holder";
             case 24:
                 return "Subject";
+            case XRP_ACCOUNT_CLAWBACK_HOLDER:
+                return "Account Holder";
         }
     }
 

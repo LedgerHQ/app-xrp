@@ -34,6 +34,8 @@
 #define TF_CLEAR_FREEZE 0x00200000u
 #define TF_SET_DEEP_FREEZE 0x00400000u
 #define TF_CLEAR_DEEP_FREEZE 0x00800000u
+#define TF_SET_NO_RIPPLE 0x00020000u
+#define TF_CLEAR_NO_RIPPLE 0x00040000u
 
 // An issued currency amount of zero starts with these 8 bytes
 static const uint8_t IOU_ZERO_VALUE[8] = {0x80, 0, 0, 0, 0, 0, 0, 0};
@@ -179,9 +181,12 @@ static bool is_missing_or_zero(const parseContext_t* context,
     return field == NULL || field->data.u32 == 0;
 }
 
-// The issuer actions (freeze, unfreeze, authorize) come first. Otherwise a
-// limit of 0 with default quality removes the token, and a limit above 0 adds
-// it.
+// The issuer actions (freeze, unfreeze, authorize) get their own title only
+// when the transaction does nothing else: one action, a limit of 0, no
+// rippling flag and the default quality. Any other mix is "set a trust line",
+// so that an action title cannot hide a new or changed limit.
+// Without an issuer action, a limit of 0 with default quality removes the
+// token, and a limit above 0 adds it.
 static const char* get_trust_set_intent(const parseContext_t* context) {
     const field_t* flags_field =
         find_top_level_field(context, STI_UINT32, XRP_UINT32_FLAGS);
@@ -189,15 +194,6 @@ static const char* get_trust_set_intent(const parseContext_t* context) {
         find_top_level_field(context, STI_AMOUNT, XRP_UINT64_LIMIT_AMOUNT);
     uint32_t flags = flags_field != NULL ? flags_field->data.u32 : 0;
 
-    if ((flags & (TF_SET_FREEZE | TF_SET_DEEP_FREEZE)) != 0) {
-        return "freeze a trust line";
-    }
-    if ((flags & (TF_CLEAR_FREEZE | TF_CLEAR_DEEP_FREEZE)) != 0) {
-        return "unfreeze a trust line";
-    }
-    if ((flags & TF_SETF_AUTH) != 0) {
-        return "authorize a holder";
-    }
     if (limit == NULL || limit->length != ISSUED_CURRENCY_LEN) {
         return "set a trust line";
     }
@@ -207,6 +203,29 @@ static const char* get_trust_set_intent(const parseContext_t* context) {
     bool has_default_quality =
         is_missing_or_zero(context, XRP_UINT32_QUALITY_IN) &&
         is_missing_or_zero(context, XRP_UINT32_QUALITY_OUT);
+
+    bool is_freeze = (flags & (TF_SET_FREEZE | TF_SET_DEEP_FREEZE)) != 0;
+    bool is_unfreeze = (flags & (TF_CLEAR_FREEZE | TF_CLEAR_DEEP_FREEZE)) != 0;
+    bool is_authorize = (flags & TF_SETF_AUTH) != 0;
+    uint8_t action_count =
+        (uint8_t)is_freeze + (uint8_t)is_unfreeze + (uint8_t)is_authorize;
+
+    if (action_count > 0) {
+        bool has_rippling_flag =
+            (flags & (TF_SET_NO_RIPPLE | TF_CLEAR_NO_RIPPLE)) != 0;
+        bool is_single_action = action_count == 1 && is_limit_zero &&
+                                has_default_quality && !has_rippling_flag;
+        if (!is_single_action) {
+            return "set a trust line";
+        }
+        if (is_freeze) {
+            return "freeze a trust line";
+        }
+        if (is_unfreeze) {
+            return "unfreeze a trust line";
+        }
+        return "authorize a holder";
+    }
 
     if (!is_limit_zero) {
         return "add a token";
