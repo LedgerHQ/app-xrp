@@ -1,0 +1,12 @@
+{
+  "TransactionType": "CredentialCreate",
+  "Sequence": 107960156,
+  "LastLedgerSequence": 107960204,
+  "Fee": "10",
+  "SigningPubKey": "OWN_PUBKEY",
+  "CredentialType": "6167656E745F6964656E746974795F7631",
+  "Account": "OWN_ADDR",
+  "Subject": "rh391WGJCzsX1qKwaZ3ogHgJf735JLp6B7",
+  "Expiration": 900000000,
+  "URI": "68747470733A2F2F6578616D706C652E636F6D2F6B7963"
+}

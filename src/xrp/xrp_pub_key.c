@@ -1,5 +1,6 @@
 #include "xrp_pub_key.h"
 
+#include <status_words.h>
 #include <string.h>
 
 #include "crypto_helpers.h"
@@ -15,7 +16,7 @@ int get_public_key(cx_curve_t curve, uint8_t* bip32_path,
     if (!parse_bip32_path(bip32_path, bip32_path_length, bip32_path_bytes,
                           bip32_path_parsed, MAX_BIP32_PATH)) {
         PRINTF("Invalid path\n");
-        return 0x6a80;
+        return SWO_INCORRECT_DATA;
     }
 
     // Ed25519 public-key expansion is SHA-512-based (RFC 8032); secp256k1

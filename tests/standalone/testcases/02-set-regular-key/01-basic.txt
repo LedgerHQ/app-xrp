@@ -1,4 +1,4 @@
 Transaction Type; Set Regular Key
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Fee; XRP 0.000018
-Regular Key;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Regular Key; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy

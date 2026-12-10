@@ -91,6 +91,18 @@ static void format_quality(field_value_t* dst, uint32_t value) {
     }
 }
 
+// TransferFee is in units of 0.001 %, so 50000 is 50 %
+void format_transfer_fee(field_t* field, field_value_t* dst) {
+    uint16_t value = field->data.u16;
+
+    snprintf(dst->buf, sizeof(dst->buf), "%u.%03u", value / 1000u,
+             value % 1000u);
+    remove_redundant_decimals(dst);
+
+    size_t total_length = strlen(dst->buf);
+    strncpy(dst->buf + total_length, " %", sizeof(dst->buf) - total_length);
+}
+
 void format_percentage(field_t* field, field_value_t* dst) {
     uint32_t value = field->data.u32;
 

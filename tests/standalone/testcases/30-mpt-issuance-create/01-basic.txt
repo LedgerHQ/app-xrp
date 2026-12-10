@@ -1,0 +1,7 @@
+Transaction Type; MPToken Issuance Create
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Flags; Can Transfer
+Maximum Amount; 1000000
+Fee; XRP 0.000012
+MPToken Metadata; {"level":4,"issued_at":"2026-10-19","issuer":"SBT+"}
+Asset Scale; 0

@@ -233,18 +233,8 @@ to sign larger transactions you must use version 5.12.0 or above of [hw-app-xrp]
 
 ### Limitations
 
-Because of resource constraints the following limits apply for the respective
-hardware wallet:
-
-#### Ledger Nano S
-
-- Maximum fields per transaction: 24 fields
-- Maximum displayed field value length: 128 characters
-- Maximum transaction size: 800 bytes
-- Maximum number of elements per array field: 8 elements
-- Multi-sign support: Parallel only
-
-#### Ledger Nano X
+Because of resource constraints the following limits apply on all supported
+devices:
 
 - Maximum fields per transaction: 60 fields
 - Maximum displayed field value length: 1024 characters

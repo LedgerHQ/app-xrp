@@ -1,0 +1,6 @@
+Transaction Type; Set Trust Line
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Limit Amount; 12300000000000
+Currency; 7872700000000000000000000000000000000000
+Issuer; rsP3mgGb2tcYUrxiLFiHJiQXhsziegtwBc
+Fee; XRP 0.00001

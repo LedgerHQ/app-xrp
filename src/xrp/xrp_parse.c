@@ -22,6 +22,7 @@
 
 #include "amount.h"
 #include "array.h"
+#include "dynamic_token_info.h"
 #include "field_sort.h"
 #include "fields.h"
 #include "flags.h"
@@ -125,6 +126,13 @@ static bool is_supported_transaction_type(uint16_t t) {
         case TRANSACTION_AMM_VOTE:
         case TRANSACTION_AMM_BID:
         case TRANSACTION_AMM_DELETE:
+        case TRANSACTION_MPTOKEN_ISSUANCE_CREATE:
+        case TRANSACTION_MPTOKEN_ISSUANCE_DESTROY:
+        case TRANSACTION_MPTOKEN_ISSUANCE_SET:
+        case TRANSACTION_MPTOKEN_AUTHORIZE:
+        case TRANSACTION_CREDENTIAL_CREATE:
+        case TRANSACTION_CREDENTIAL_ACCEPT:
+        case TRANSACTION_CREDENTIAL_DELETE:
             return true;
         default:
             return false;
@@ -276,7 +284,44 @@ err_t read_amount(parseContext_t* context, field_t* field) {
 
     CHECK(peak_next_byte(context, &first_byte));
     if ((first_byte >> 7u) == 0) {
-        CHECK(read_fixed_size_field(context, field, XRP_AMOUNT_LEN));
+        if ((first_byte & 0x20) == 0) {
+            // This is an XRP value
+            CHECK(read_fixed_size_field(context, field, XRP_AMOUNT_LEN));
+        } else {
+            // This is an MPT value. A valid transaction never holds a
+            // negative MPT amount, so only the positive header is accepted.
+            if (first_byte != MPT_AMOUNT_HEADER) {
+                err.err = INVALID_STATE;
+                return err;
+            }
+            CHECK(read_fixed_size_field(context, field, MPT_AMOUNT_LEN));
+
+            // XLS-33 limits MPT amounts to 2^63 - 1, so the top bit of the
+            // 64-bit value that follows the header must be clear
+            if ((field->data.ptr[1] & 0x80u) != 0) {
+                err.err = INVALID_STATE;
+                return err;
+            }
+
+            // The issuance ID sits after the 1-byte MPT indicator and the
+            // 8-byte value. It is the 4-byte sequence + the issuer account.
+            uint8_t* issuance_id = field->data.ptr + 9;
+            field_t* token_field;
+            CHECK(append_new_field(context, &token_field));
+            if (get_dynamic_token_symbol(issuance_id) != NULL) {
+                // A descriptor names the token: show who issued it
+                token_field->data_type = STI_ACCOUNT;
+                token_field->id = XRP_ACCOUNT_ISSUER;
+                token_field->data.account = (xrp_account_t*)(issuance_id + 4);
+                token_field->length = XRP_ACCOUNT_SIZE;
+            } else {
+                // No descriptor: show the full ID so the user can check it
+                token_field->data_type = STI_HASH192;
+                token_field->id = XRP_HASH192_MPTOKEN_ISSUANCE_ID;
+                token_field->data.hash192 = (hash192_t*)issuance_id;
+                token_field->length = sizeof(hash192_t);
+            }
+        }
     } else {
         CHECK(read_fixed_size_field(context, field, ISSUED_CURRENCY_LEN));
 
@@ -333,18 +378,19 @@ err_t read_vector256_field(parseContext_t* context, field_t* field) {
         field_t* hash256;
         CHECK(append_new_field(context, &hash256));
         hash256->data_type = STI_HASH256;
-        // A Vector256 entry carries no buy/sell semantics of its own; label
-        // it generically and let the array index tell entries apart.
+        // A Vector256 entry carries no semantics of its own; label it after
+        // its Vector256 field and let the array index tell entries apart.
         //
-        // The XRPL protocol also has Vector256 fields other than
-        // NFTokenOffers (Indexes, Hashes, Amendments, CredentialIDs), but
-        // this app only recognizes NFTokenOffers (field id 4) in
-        // resolve_field_name()'s STI_VECTOR256 case (fields.c): any other
-        // Vector256 field's own id resolves to "Unknown" and forces blind
-        // signing before these synthesized entries are ever displayed. That
-        // is why it's safe to hardcode this label here rather than branch
-        // on field->id.
-        hash256->id = XRP_HASH256_NFTOKEN_OFFER;
+        // The XRPL protocol also has other Vector256 fields (Indexes,
+        // Hashes, Amendments), but this app only recognizes NFTokenOffers
+        // (id 4) and CredentialIDs (id 5) in resolve_field_name()'s
+        // STI_VECTOR256 case (fields.c): any other Vector256 field's own id
+        // resolves to "Unknown" and forces blind signing before these
+        // synthesized entries are ever displayed. That is why the
+        // NFTokenOffers label is a safe default here.
+        hash256->id = field->id == XRP_VECTOR256_CREDENTIAL_IDS
+                          ? XRP_HASH256_CREDENTIAL_ID
+                          : XRP_HASH256_NFTOKEN_OFFER;
         hash256->data.hash256 =
             (hash256_t*)(field->data.ptr + (i * XRP_VECTOR256_SIZE));
         hash256->length = XRP_VECTOR256_SIZE;
@@ -365,6 +411,18 @@ err_t read_issue(parseContext_t* context, field_t* field) {
 
     if (!is_all_zeros(context->data + context->offset, 20)) {
         CHECK(read_fixed_size_field(context, field, XRP_ISSUE_SIZE));
+
+        // An MPT Issue (MPTokensV2) is the issuer, then this marker account,
+        // then a 4-byte sequence: 44 bytes, not 40. The app does not support
+        // MPTokensV2, so it must not parse the 4 bytes as the next field.
+        static const uint8_t MPT_ISSUE_MARKER[XRP_ACCOUNT_SIZE] = {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01};
+        if (memcmp(field->data.ptr + XRP_CURRENCY_SIZE, MPT_ISSUE_MARKER,
+                   sizeof(MPT_ISSUE_MARKER)) == 0) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+
         field_t* issuer;
         CHECK(append_new_field(context, &issuer));
         issuer->data_type = STI_ACCOUNT;
@@ -385,7 +443,21 @@ void handle_array_field(parseContext_t* context, field_t* field) {
         context->array_index1 = 0;
         context->array_index2 = 0;
     } else {
-        // End array
+        // End array: save the number of entries on the array's own row (only
+        // kept for the arrays that is_field_hidden() does not hide)
+        for (uint8_t i = context->result.num_fields; i > 0; --i) {
+            field_t* header = &context->result.fields[i - 1];
+            bool is_header_of_this_array =
+                header->data_type == STI_ARRAY &&
+                header->id == context->current_array &&
+                header->array_info.type == ARRAY_NONE;
+            if (is_header_of_this_array) {
+                // Entries are numbered from 1, so the last index is the count
+                header->data.u8 = context->array_index1;
+                header->length = sizeof(uint8_t);
+                break;
+            }
+        }
         context->current_array = ARRAY_NONE;
     }
 }
@@ -521,8 +593,27 @@ err_t read_field_value(parseContext_t* context, field_t* field) {
                               ((uint32_t)field->data.ptr[1] << 16) |
                               ((uint32_t)field->data.ptr[0] << 24);
             break;
+        case STI_UINT64:
+            CHECK(read_fixed_size_field(context, field, 8));
+            break;
         case STI_HASH128:
             err = read_fixed_size_field(context, field, sizeof(hash128_t));
+            break;
+        case STI_HASH192:
+            CHECK(read_fixed_size_field(context, field, sizeof(hash192_t)));
+
+            // Show the ticker of the MPT issuance if a descriptor matches it
+            if (field->id == XRP_HASH192_MPTOKEN_ISSUANCE_ID) {
+                const char* symbol = get_dynamic_token_symbol(field->data.ptr);
+                if (symbol != NULL) {
+                    field_t* token;
+                    CHECK(append_new_field(context, &token));
+                    token->data_type = STI_MPT_TOKEN;
+                    token->id = XRP_MPT_TOKEN_TOKEN;
+                    token->data.ptr = (uint8_t*)symbol;
+                    token->length = strlen(symbol);
+                }
+            }
             break;
         case STI_HASH256:
             err = read_fixed_size_field(context, field, sizeof(hash256_t));
@@ -635,6 +726,13 @@ err_t post_process_field(parseContext_t* context, field_t* field) {
                 err.err = INVALID_STATE;
                 return err;
             }
+            // The internal Clawback holder ID is also a field code that the
+            // transaction can carry (header 0x80 0xF0). Such a field is not a
+            // protocol field, so it must not get the internal label.
+            if (field->id == XRP_ACCOUNT_CLAWBACK_HOLDER) {
+                err.err = BLIND_SIGN_REQUIRED;
+                return err;
+            }
             break;
 
         default:
@@ -644,9 +742,43 @@ err_t post_process_field(parseContext_t* context, field_t* field) {
     return err;
 }
 
+// In an IOU Clawback, the issuer subfield of Amount is the holder whose
+// tokens are taken back. The real issuer is the Account field. This runs
+// after the full parse, so the field order cannot bypass it. An MPT Clawback
+// is not changed: its issuer is the real issuer and Holder is a separate field.
+static void relabel_clawback_holder(parseContext_t* context) {
+    if (context->transaction_type != TRANSACTION_CLAWBACK) {
+        return;
+    }
+
+    for (uint8_t i = 0; i < context->result.num_fields; ++i) {
+        const field_t* amount = &context->result.fields[i];
+        if (amount->data_type != STI_AMOUNT ||
+            amount->id != XRP_UINT64_AMOUNT ||
+            amount->length != ISSUED_CURRENCY_LEN ||
+            amount->array_info.type != ARRAY_NONE ||
+            amount->object_depth != 0) {
+            continue;
+        }
+
+        // read_amount() points the issuer subfield at these bytes
+        const uint8_t* holder = amount->data.ptr + 28;
+        for (uint8_t j = 0; j < context->result.num_fields; ++j) {
+            field_t* field = &context->result.fields[j];
+            if (field->data_type == STI_ACCOUNT &&
+                field->id == XRP_ACCOUNT_ISSUER &&
+                (const uint8_t*)field->data.account == holder) {
+                field->id = XRP_ACCOUNT_CLAWBACK_HOLDER;
+            }
+        }
+    }
+}
+
 err_t post_process_transaction(parseContext_t* context) {
     err_t err;
     err.err = SUCCESS;
+
+    relabel_clawback_holder(context);
 
     // Append "empty" regular key field when clearing it
     if (context->transaction_type == TRANSACTION_SET_REGULAR_KEY &&
@@ -733,8 +865,43 @@ err_t parse_tx_internal(parseContext_t* context) {
     // cannot explain, even though it is still part of the signed data.
     // Force blind signing rather than show an unlabeled "Unknown" row
     // next to a normal, otherwise-trustworthy-looking review.
+    //
+    // An MPT amount also forces blind signing if no stored descriptor
+    // matches its issuance ID, since the app cannot show its ticker and scale.
+    // An AssetScale above MAX_MPT_SCALE forces blind signing too, since the
+    // app cannot show MaximumAmount in tokens with it.
     for (uint8_t i = 0; i < context->result.num_fields; ++i) {
-        if (!is_field_recognized(&context->result.fields[i])) {
+        field_t* field = &context->result.fields[i];
+        if (!is_field_recognized(field)) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        // MPTokensV1 allows MPT amounts only in Payment and Clawback. In other
+        // types they belong to MPTokensV2, which this app does not support yet.
+        if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
+            context->transaction_type != TRANSACTION_PAYMENT &&
+            context->transaction_type != TRANSACTION_CLAWBACK) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        // Changing the metadata or the fee of an issuance is DynamicMPT
+        // (XLS-94), which this app does not support yet
+        if (context->transaction_type == TRANSACTION_MPTOKEN_ISSUANCE_SET &&
+            ((field->data_type == STI_VL &&
+              field->id == XRP_VL_MPTOKEN_METADATA) ||
+             (field->data_type == STI_UINT16 &&
+              field->id == XRP_UINT16_TRANSFER_FEE))) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        if (field->data_type == STI_AMOUNT && field->length == MPT_AMOUNT_LEN &&
+            get_dynamic_token_symbol(field->data.ptr + 1 + 8) == NULL) {
+            err.err = BLIND_SIGN_REQUIRED;
+            return err;
+        }
+        if (field->data_type == STI_UINT8 &&
+            field->id == XRP_UINT8_ASSET_SCALE &&
+            field->data.u8 > MAX_MPT_SCALE) {
             err.err = BLIND_SIGN_REQUIRED;
             return err;
         }

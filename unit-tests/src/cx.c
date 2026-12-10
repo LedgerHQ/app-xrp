@@ -1,3 +1,4 @@
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include <openssl/opensslv.h>
 #include <openssl/ripemd.h>
@@ -53,6 +54,12 @@ int cx_hash_no_throw(cx_hash_t* hash, int mode, const uint8_t* in, size_t len,
     if (mode != CX_LAST) {
         return CX_INVALID_PARAMETER;
     }
+
+    // Start OpenSSL without its config file. Otherwise the first EVP call
+    // loads it inside the system libcrypto, which MSan cannot see into, and
+    // MSan reports a false use of an uninitialized value. Only the first
+    // call has an effect.
+    OPENSSL_init_crypto(OPENSSL_INIT_NO_LOAD_CONFIG, NULL);
 
     const EVP_MD* md;
     if (hash->algo == CX_SHA256) {

@@ -1,0 +1,5 @@
+Transaction Type; MPToken Authorize
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Flags; Unauthorize
+Fee; XRP 0.000012
+Issuance ID; 0631381b71048c4d35d2044917ee3c26f60e6ca8fc954a71

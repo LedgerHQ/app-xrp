@@ -1,0 +1,6 @@
+Transaction Type; Payment
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Amount; TST 0.01
+Issuer; rBJ2ogWEZvsxkuK7aV4k6H9VAto7k2SsH9
+Fee; XRP 0.000012
+Destination; rG4w2E3eHBiJvBSmjwBbJHi7FrCdowtDNd

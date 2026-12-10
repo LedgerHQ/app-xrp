@@ -1,5 +1,5 @@
 Transaction Type; Channel Claim
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Flags; Renew
 Channel; c1ae6dddeec05cf2978c0bad6fe302948e9533691dc749dcdd3b9e5992ca6198
 Amount; XRP 10

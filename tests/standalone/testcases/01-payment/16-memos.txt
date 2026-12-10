@@ -1,13 +1,13 @@
 Transaction Type; Payment
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Amount; XRP 1
 Fee; XRP 0.000015
-Destination;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Destination; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Memo Data [1]; Developed by Towo Labs
 Memo Type [2]; https://www.xrptoolkit.com
 Memo Data [2]; Ledger makes the best hardware wallets, don't tell Trezor!
 Memo Type [3]; https://www.xrptoolkit.com
 Memo Data [3]; Towo Labs <3 The XRP Ledger & Interledger Protocol
 Memo Fmt [3]; text/plain
-Memo Data [4]; 1f8b0808493dcc5d0003696e6465782e68746d6c00358eb11282400c447bbe225e2dd25a846bc45a0a1bcae0458f99e3c21c711cfe5ef0b0dadd49decee2...
+Memo Data [4] (hex); 1f8b0808493dcc5d0003696e6465782e68746d6c00358eb11282400c447bbe225e2dd25a846bc45a0a1bcae0458f99e3c21c711cfe5ef0b0dadd49decee2a1b95dee5d7b05af63b0056e0281e2ab361c8d2d00d033b9cdac76642578784a336b6ddefa2ccf663fe9a0816d4b8e3e14b1ca71c3ab3f8fbdb865ff9e6c2320099c40143d827a4e0cc3bc26d0b49cb04fb62c3b7184d5946b32bdd6fd86165f0963aa31ba000000
 Memo Fmt [4]; application/gzip

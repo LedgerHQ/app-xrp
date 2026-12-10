@@ -1,0 +1,10 @@
+{
+  "Account": "OWN_ADDR",
+  "Fee": "12",
+  "Flags": 0,
+  "LastLedgerSequence": 103340119,
+  "MPTokenIssuanceID": "06250C1982A2A3C10B2AD7917E90F6538BD18553EAE55AEF",
+  "Sequence": 103091229,
+  "SigningPubKey": "OWN_PUBKEY",
+  "TransactionType": "MPTokenIssuanceSet"
+}
