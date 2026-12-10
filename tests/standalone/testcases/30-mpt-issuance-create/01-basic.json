@@ -1,0 +1,12 @@
+{
+  "Account": "OWN_ADDR",
+  "AssetScale": 0,
+  "Fee": "12",
+  "Flags": 32,
+  "LastLedgerSequence": 107764591,
+  "MPTokenMetadata": "7B226C6576656C223A342C226973737565645F6174223A22323032362D31302D3139222C22697373756572223A225342542B227D",
+  "MaximumAmount": "1000000",
+  "Sequence": 103888923,
+  "SigningPubKey": "OWN_PUBKEY",
+  "TransactionType": "MPTokenIssuanceCreate"
+}

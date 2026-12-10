@@ -23,5 +23,6 @@
 
 bool is_percentage(field_t *field);
 void format_percentage(field_t *field, field_value_t *dst);
+void format_transfer_fee(field_t *field, field_value_t *dst);
 
 #endif  // LEDGER_APP_XRP_PERCENTAGE_H

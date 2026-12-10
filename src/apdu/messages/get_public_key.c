@@ -49,7 +49,7 @@ int set_result_get_public_key(publicKeyContext_t* ctx) {
         memmove(buf + tx, ctx->chain_code, 32);
         tx += 32;
     }
-    return io_send_response_pointer(buf, tx, 0x9000);
+    return io_send_response_pointer(buf, tx, SWO_SUCCESS);
 }
 
 void on_address_confirmed() {
@@ -68,7 +68,7 @@ void on_address_confirmed() {
 void on_address_rejected() {
     pubkey_confirmation_pending = false;
     explicit_bzero(&pending_pubkey_ctx, sizeof(pending_pubkey_ctx));
-    io_send_sw(0x6985);
+    io_send_sw(SWO_CONDITIONS_NOT_SATISFIED);
 #ifndef HAVE_NBGL
     // Display back the original UX
     display_idle_menu();
@@ -78,11 +78,11 @@ void on_address_rejected() {
 int handle_get_public_key(uint8_t p1, uint8_t p2, uint8_t* data_buffer,
                           uint16_t data_length) {
     if (data_length < 1) {
-        return io_send_sw(0x6a80);
+        return io_send_sw(SWO_INCORRECT_DATA);
     }
 
     if (pubkey_confirmation_pending) {
-        return io_send_sw(0x6985);
+        return io_send_sw(SWO_CONDITIONS_NOT_SATISFIED);
     }
 
     uint8_t bip32_path_length = *(data_buffer++);
@@ -91,16 +91,16 @@ int handle_get_public_key(uint8_t p1, uint8_t p2, uint8_t* data_buffer,
     cx_curve_t curve;
 
     if ((p1 != P1_CONFIRM) && (p1 != P1_NON_CONFIRM)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
     if ((p2_chain != P2_CHAINCODE) && (p2_chain != P2_NO_CHAINCODE)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
     if (((p2 & P2_SECP256K1) == 0) && ((p2 & P2_ED25519) == 0)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
     if (((p2 & P2_SECP256K1) != 0) && ((p2 & P2_ED25519) != 0)) {
-        return io_send_sw(0x6B00);
+        return io_send_sw(SWO_WRONG_P1_P2);
     }
 
     curve = (((p2 & P2_ED25519) != 0) ? CX_CURVE_Ed25519 : CX_CURVE_256K1);

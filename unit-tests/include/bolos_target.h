@@ -1,3 +1,3 @@
 #pragma once
 
-#define TARGET_NANOS
+#define TARGET_FLEX

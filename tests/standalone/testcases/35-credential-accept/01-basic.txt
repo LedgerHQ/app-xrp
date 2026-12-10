@@ -1,0 +1,5 @@
+Transaction Type; Credential Accept
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
+Fee; XRP 0.00502
+Credential Type; agent_identity_v1
+Issuer; rwArMdV7Ze7VgwDfShLXRqkYmDjUTkS5JJ

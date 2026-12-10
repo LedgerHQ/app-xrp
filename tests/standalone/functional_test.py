@@ -5,7 +5,9 @@ export LEDGER_PROXY_ADDRESS=127.0.0.1 LEDGER_PROXY_PORT=9999
 pytest-3 -v -s
 """
 
+import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from ledgered.devices import Device, DeviceType  # type: ignore [import]
@@ -16,8 +18,8 @@ from ragger.error import ExceptionRAPDU
 from ragger.navigator import Navigator, NavIns, NavInsID
 from ragger.navigator.navigation_scenario import NavigateWithScenario
 
-from .utils import DEFAULT_BIP32_PATH, DEFAULT_PATH, verify_ecdsa_secp256k1, verify_version
-from .xrp import Errors, XRPClient
+from .utils import DEFAULT_BIP32_PATH, DEFAULT_PATH, format_tlv, verify_ecdsa_secp256k1, verify_version
+from .xrp import Errors, Ins, XRPClient
 
 
 def test_app_configuration(backend: BackendInterface, navigator: Navigator, default_screenshot_path: Path):
@@ -46,9 +48,9 @@ def test_sign_invalid_tx(backend: BackendInterface, navigator: Navigator):
         backend.raise_policy = RaisePolicy.RAISE_ALL_BUT_0x9000
         with xrp.sign(payload):
             pass
-        pytest.fail("Expected SW_INTERNAL_1 or SW_INTERNAL_2 but exchange succeeded")
+        pytest.fail("Expected SW_INTERNAL_1, SW_INVALID_STATE or SW_INTERNAL_2 but exchange succeeded")
     except ExceptionRAPDU as rapdu:
-        assert rapdu.status in [Errors.SW_INTERNAL_1, Errors.SW_INTERNAL_2]
+        assert rapdu.status in [Errors.SW_INTERNAL_1, Errors.SW_INVALID_STATE, Errors.SW_INTERNAL_2]
 
 
 def test_path_too_long(backend: BackendInterface, navigator: Navigator):
@@ -236,6 +238,25 @@ def test_blind_signing_disabled_go_to_menu(
     backend.wait_for_home_screen()
 
 
+def _send_descriptors(xrp: XRPClient, raw_tx_path: str) -> None:
+    """Send the MPT descriptors of <case>.descriptors.json, if the file exists.
+    The app keeps them only for the SIGN command that follows."""
+    descriptor_path = Path(raw_tx_path).with_suffix(".descriptors.json")
+    if not descriptor_path.exists():
+        return
+    with open(descriptor_path) as fp:
+        descriptors = json.load(fp)
+    for descriptor in descriptors:
+        print(f"Sending MPT descriptor: {descriptor}")
+        reply = xrp.provide_mpt_descriptor(
+            ticker=descriptor["ticker"],
+            scale=descriptor["scale"],
+            issuance_id=bytes.fromhex(descriptor["issuance_id"]),
+            chain_id=descriptor.get("chain_id", 0x80000090),
+        )
+        assert reply.status == Errors.SW_SUCCESS
+
+
 def test_blind_sign_enabled(
     backend: BackendInterface,
     device: Device,
@@ -255,6 +276,7 @@ def test_blind_sign_enabled(
     _enable_blind_signing(device, navigator)
 
     backend.wait_for_home_screen()
+    _send_descriptors(xrp, blind_sign_raw_tx_path)
     with xrp.sign(DEFAULT_BIP32_PATH + message):
         scenario_navigator.review_approve_with_warning(
             test_name=f"blind-sign/{snapname}",
@@ -296,6 +318,8 @@ def test_sign_valid_tx(
     if raw_tx_path.endswith("28-all-zero-currency-issued-amount.raw"):
         pytest.skip(f"skip all-zero-currency tx from '{Path(raw_tx_path).stem}'")
 
+    print(f"Raw transaction path: {raw_tx_path}")
+
     xrp = XRPClient(backend, navigator)
 
     with open(raw_tx_path, "rb") as fp:
@@ -303,6 +327,8 @@ def test_sign_valid_tx(
 
     index = raw_tx_path.index("/testcases/") + len("/testcases/")
     snapdir = str(Path(raw_tx_path[index:]).with_suffix(""))
+
+    _send_descriptors(xrp, raw_tx_path)
 
     backend.wait_for_home_screen()
     if not device.touchable:
@@ -365,3 +391,117 @@ def test_sign_all_zero_currency_issued_amount(backend: BackendInterface, navigat
         with xrp.sign(DEFAULT_BIP32_PATH + tx):
             pass  # error is synchronous — returned before yield
     assert err.value.status != Errors.SW_SUCCESS
+
+
+def test_sign_rejected_tx(backend: BackendInterface, navigator: Navigator, rejected_raw_tx_path: str):
+    """Every vector in testcases/rejected/ is invalid: the app must return an
+    error before any review screen."""
+    xrp = XRPClient(backend, navigator)
+    with open(rejected_raw_tx_path, "rb") as fp:
+        tx = fp.read()
+
+    _send_descriptors(xrp, rejected_raw_tx_path)
+    backend.raise_policy = RaisePolicy.RAISE_ALL_BUT_0x9000
+    with pytest.raises(ExceptionRAPDU) as err:
+        with xrp.sign(DEFAULT_BIP32_PATH + tx):
+            pass  # error is synchronous — returned before yield
+    assert err.value.status != Errors.SW_SUCCESS
+
+
+# The SDK checks the descriptor structure, the signature, the version and the
+# application name. The app then checks the coin type, ticker, scale and TUID.
+INVALID_DESCRIPTORS: dict[str, dict[str, Any]] = {
+    "wrong-coin-type": {"chain_id": 0x8000003C},
+    "wrong-app-name": {"app_name": "Ethereum"},
+    "corrupt-signature": {"corrupt_signature": True},
+    "empty-ticker": {"ticker": ""},
+    "ticker-with-space": {"ticker": "T T"},
+    "ticker-too-long": {"ticker": "ABCDEFGHIJKLM"},
+    "scale-too-large": {"scale": 20},
+    "short-issuance-id": {"tuid": format_tlv(0x10, bytes(23))},
+    "unknown-tuid-tag": {"tuid": format_tlv(0x11, bytes(24))},
+}
+
+
+@pytest.mark.parametrize("case", INVALID_DESCRIPTORS)
+def test_provide_mpt_descriptor_invalid(backend: BackendInterface, navigator: Navigator, case: str):
+    xrp = XRPClient(backend, navigator)
+    backend.raise_policy = RaisePolicy.RAISE_NOTHING
+
+    args: dict[str, Any] = {"ticker": "TST", "scale": 2, "issuance_id": bytes(24)} | INVALID_DESCRIPTORS[case]
+    reply = xrp.provide_mpt_descriptor(**args)
+    assert reply.status == Errors.SW_INCORRECT_DATA
+
+
+def test_provide_mpt_descriptor_wrong_p1(backend: BackendInterface, navigator: Navigator):
+    xrp = XRPClient(backend, navigator)
+    backend.raise_policy = RaisePolicy.RAISE_NOTHING
+
+    reply = xrp.provide_mpt_descriptor(ticker="TST", scale=2, issuance_id=bytes(24), p1=0x01)
+    assert reply.status == Errors.SW_INVALIDP1P2
+
+
+def test_provide_mpt_descriptor_pool_full(backend: BackendInterface, navigator: Navigator):
+    """The app stores 2 descriptors. An invalid descriptor deletes the stored ones."""
+    xrp = XRPClient(backend, navigator)
+    backend.raise_policy = RaisePolicy.RAISE_NOTHING
+
+    def send(index: int) -> int:
+        return xrp.provide_mpt_descriptor(ticker="TST", scale=2, issuance_id=bytes([index]) * 24).status
+
+    # Another command first, so that no descriptor stays from a previous test
+    xrp.get_configuration()
+    assert send(1) == Errors.SW_SUCCESS
+    assert send(2) == Errors.SW_SUCCESS
+    assert send(3) == Errors.SW_INSUFFICIENT_MEMORY
+
+    # The invalid descriptor empties the pool, so two descriptors fit again
+    reply = xrp.provide_mpt_descriptor(ticker="TST", scale=20, issuance_id=bytes(24))
+    assert reply.status == Errors.SW_INCORRECT_DATA
+    assert send(4) == Errors.SW_SUCCESS
+    assert send(5) == Errors.SW_SUCCESS
+
+    # Another command deletes the stored descriptors, so that the next test
+    # starts with an empty pool
+    xrp.get_configuration()
+
+
+@pytest.mark.parametrize("interruption", ["other-command", "truncated-sign"])
+def test_mpt_descriptor_dropped_by_other_command(
+    backend: BackendInterface,
+    device: Device,
+    navigator: Navigator,
+    scenario_navigator: NavigateWithScenario,
+    interruption: str,
+):
+    """The app keeps a descriptor only for the SIGN command right after it. With
+    another command or a truncated SIGN in between, the MPT Payment must go to
+    blind signing."""
+    if backend.device.is_nano:
+        pytest.skip("This feature does not exist on Nano devices")
+    xrp = XRPClient(backend, navigator)
+    tx_path = Path(__file__).parent / "testcases/blind-sign/05-mpt-payment-no-descriptor.raw"
+    with open(tx_path, "rb") as fp:
+        tx = fp.read()
+
+    _enable_blind_signing(device, navigator)
+    backend.wait_for_home_screen()
+
+    # Same descriptor as testcases/01-payment/29-mpt-amount.descriptors.json
+    xrp.provide_mpt_descriptor(
+        ticker="TST", scale=2, issuance_id=bytes.fromhex("0631381B71048C4D35D2044917EE3C26F60E6CA8FC954A71")
+    )
+    if interruption == "other-command":
+        xrp.get_configuration()
+    else:
+        # Lc is 5 but only 1 data byte follows
+        backend.raise_policy = RaisePolicy.RAISE_NOTHING
+        reply = backend.exchange_raw(bytes([XRPClient.CLA, Ins.SIGN, 0x00, 0x00, 0x05, 0x00]))
+        backend.raise_policy = RaisePolicy.RAISE_ALL_BUT_0x9000
+        assert reply.status != Errors.SW_SUCCESS
+
+    # The screens are the same as for the vector without a descriptor
+    with xrp.sign(DEFAULT_BIP32_PATH + tx):
+        scenario_navigator.review_approve_with_warning(test_name="blind-sign/05-mpt-payment-no-descriptor")
+    reply = xrp.get_async_response()
+    assert reply and reply.status == Errors.SW_SUCCESS

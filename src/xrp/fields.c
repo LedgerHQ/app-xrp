@@ -105,10 +105,24 @@ const char* resolve_field_name(field_t* field) {
         }
     }
 
+    if (field->data_type == STI_UINT64) {
+        switch (field->id) {
+            case 24:
+                return "Maximum Amount";
+        }
+    }
+
     if (field->data_type == STI_HASH128) {
         switch (field->id) {
             case 1:
                 return "Email Hash";
+        }
+    }
+
+    if (field->data_type == STI_HASH192) {
+        switch (field->id) {
+            case 1:
+                return "Issuance ID";
         }
     }
 
@@ -139,6 +153,8 @@ const char* resolve_field_name(field_t* field) {
                 return "NFToken Sell Offer";
             case 0xFE:
                 return "NFToken Offer";
+            case 0xFD:
+                return "Credential ID";
         }
     }
 
@@ -158,7 +174,7 @@ const char* resolve_field_name(field_t* field) {
             case 8:
                 return "Fee";
             case 9:
-                return "Send Max";
+                return "Max debit";
             case 10:
                 return "Deliver Min";
             case 11:
@@ -213,6 +229,10 @@ const char* resolve_field_name(field_t* field) {
                 return "Fulfillment";
             case 17:
                 return "Condition";
+            case 30:
+                return "MPToken Metadata";
+            case 31:
+                return "Credential Type";
         }
     }
 
@@ -221,6 +241,8 @@ const char* resolve_field_name(field_t* field) {
             // vector 256
             case 4:
                 return "NFToken Offers";
+            case 5:
+                return "Credential IDs";
         }
     }
 
@@ -242,6 +264,12 @@ const char* resolve_field_name(field_t* field) {
                 return "Regular Key";
             case 9:
                 return "NFToken Minter";
+            case 11:
+                return "Account Holder";
+            case 24:
+                return "Subject";
+            case XRP_ACCOUNT_CLAWBACK_HOLDER:
+                return "Account Holder";
         }
     }
 
@@ -276,12 +304,18 @@ const char* resolve_field_name(field_t* field) {
                 return "NFTokens";
             case 25:
                 return "Auth Accounts";
+            case 26:
+                return "Authorize Credentials";
+            case 27:
+                return "Unauthorize Credentials";
         }
     }
 
     if (field->data_type == STI_UINT8) {
         switch (field->id) {
             // 8-bit integers
+            case 5:
+                return "Asset Scale";
             case 16:
                 return "Tick Size";
         }
@@ -298,6 +332,13 @@ const char* resolve_field_name(field_t* field) {
         switch (field->id) {
             case 1:
                 return "Currency";
+        }
+    }
+
+    if (field->data_type == STI_MPT_TOKEN) {
+        switch (field->id) {
+            case 1:
+                return "Token";
         }
     }
 
@@ -321,10 +362,22 @@ bool is_field_recognized(field_t* field) {
     return resolve_field_name(field) != UNKNOWN_FIELD_NAME;
 }
 
+bool is_credential_list(const field_t* field) {
+    return field->data_type == STI_ARRAY &&
+           (field->id == XRP_STARRAY_AUTHORIZE_CREDS ||
+            field->id == XRP_STARRAY_UNAUTHORIZE_CREDS);
+}
+
 bool is_field_hidden(field_t* field) {
     HIDE(STI_UINT32, XRP_UINT32_SEQUENCE);
     HIDE(STI_UINT32, XRP_UINT32_LAST_LEDGER_SEQUENCE);
     HIDE(STI_VL, XRP_VL_SIGNING_PUB_KEY);
+
+    // The entries of these two arrays look the same, so only the array row
+    // tells the user whether the DepositPreauth grants or removes access.
+    if (is_credential_list(field)) {
+        return false;
+    }
 
     if (field->data_type == STI_ARRAY || field->data_type == STI_OBJECT ||
         field->data_type == STI_PATHSET) {

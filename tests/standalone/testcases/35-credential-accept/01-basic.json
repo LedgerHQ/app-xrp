@@ -1,0 +1,10 @@
+{
+  "Account": "rTooLkitCksh5mQa67eaa2JaWHDBnHkpy",
+  "CredentialType": "6167656E745F6964656E746974795F7631",
+  "Fee": "5020",
+  "Issuer": "rwArMdV7Ze7VgwDfShLXRqkYmDjUTkS5JJ",
+  "LastLedgerSequence": 107960200,
+  "Sequence": 107960176,
+  "SigningPubKey": "02B79DA34F4551CA976B66AA78A55C43707EC2BB2BEC39F95BD53F24E2E45A9E67",
+  "TransactionType": "CredentialAccept"
+}

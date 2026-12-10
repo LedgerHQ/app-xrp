@@ -21,4 +21,7 @@
 
 int handle_apdu(void);
 
+// Clears the transaction, the MPT descriptors and the last instruction
+void reset_apdu_context(void);
+
 #endif  // LEDGER_APP_XRP_ENTRY_H

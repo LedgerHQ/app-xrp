@@ -18,9 +18,6 @@
 #ifndef LEDGER_APP_XRP_LIMITATIONS_H
 #define LEDGER_APP_XRP_LIMITATIONS_H
 
-// Needed to resolve target macros
-#include "bolos_target.h"
-
 // Hardware independent limits
 #define MAX_BIP32_PATH     10
 #define MAX_ENC_INPUT_SIZE 26
@@ -31,12 +28,6 @@
 
 #define MAX_FIELD_COUNT 60
 #define MAX_RAW_TX      10000
-#ifdef TARGET_NANOS
-#define MAX_FIELD_LEN          128
-#define DISPLAY_SEGMENTED_ADDR true
-#else
-#define MAX_FIELD_LEN          1024
-#define DISPLAY_SEGMENTED_ADDR false
-#endif
+#define MAX_FIELD_LEN   1024
 
 #endif  // LEDGER_APP_XRP_LIMITATIONS_H

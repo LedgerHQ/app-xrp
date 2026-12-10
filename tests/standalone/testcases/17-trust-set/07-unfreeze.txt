@@ -1,6 +1,6 @@
 Transaction Type; Set Trust Line
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Flags; Clear Freeze
 Limit Amount; [!] 999999999999999900000000000000000000000000000000000000000000000000000000000000000000000000000000
-Issuer;   rsP3mgGb2tcY    UrxiLFiHJiQ     XhsziegtwBc   
+Issuer; rsP3mgGb2tcYUrxiLFiHJiQXhsziegtwBc
 Fee; XRP 0.00001

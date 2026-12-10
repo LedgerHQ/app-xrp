@@ -1,0 +1,14 @@
+{
+  "Account": "OWN_ADDR",
+  "Amount": {
+    "mpt_issuance_id": "064E278B6D15D1F5614B4D4E3183F835BCD62E7F6FD9FFD8",
+    "value": "1"
+  },
+  "Fee": "10060",
+  "Holder": "rDvuE3MJoh7FtiWvF3qTYCgFQmtXkiuVE2",
+  "LastLedgerSequence": 107818515,
+  "Sequence": 0,
+  "SigningPubKey": "OWN_PUBKEY",
+  "TicketSequence": 105785233,
+  "TransactionType": "Clawback"
+}

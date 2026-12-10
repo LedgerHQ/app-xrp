@@ -1,5 +1,5 @@
 Transaction Type; Clawback
-Account;   rTooLkitCks     h5mQa67eaa2     JaWHDBnHkpy   
+Account; rTooLkitCksh5mQa67eaa2JaWHDBnHkpy
 Amount; FOO 314.159
-Issuer;   rsA2Lpzuawew    SBQXkiju3YQ     TMzW13pAAdW   
+Account Holder; rsA2LpzuawewSBQXkiju3YQTMzW13pAAdW
 Fee; XRP 0.00001
